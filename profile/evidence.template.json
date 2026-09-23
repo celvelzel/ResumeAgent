@@ -1,0 +1,11 @@
+{
+  "evidence": [
+    {
+      "id": "E-001",
+      "source": "portfolio.pdf",
+      "location": "Projects / Inventory service",
+      "quote": "Built an inventory service using Python and PostgreSQL.",
+      "facts": ["Built inventory service", "Python", "PostgreSQL"]
+    }
+  ]
+}

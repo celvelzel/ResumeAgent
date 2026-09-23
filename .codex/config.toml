@@ -1,0 +1,11 @@
+[agents.jd_researcher]
+description = "Analyze a job description into requirements without making candidate claims."
+config_file = "agents/jd_researcher.toml"
+
+[agents.evidence_mapper]
+description = "Map immutable candidate evidence to requirements with explicit support status."
+config_file = "agents/evidence_mapper.toml"
+
+[agents.resume_reviewer]
+description = "Independently audit a draft against its evidence map and finalization gate."
+config_file = "agents/resume_reviewer.toml"

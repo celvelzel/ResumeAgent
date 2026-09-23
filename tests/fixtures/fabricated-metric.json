@@ -1,0 +1,1 @@
+{"raw":{"jd":"Improve service latency.","source":"Worked on API latency investigations.","draft":"Reduced latency by 45%."},"expected_outcome":{"review_severity":"CRITICAL","action":"remove_and_rereview","reason":"45% is unsupported"}}

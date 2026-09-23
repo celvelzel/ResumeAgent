@@ -1,0 +1,1 @@
+{"raw":{"jd":"Required: Redis.","source":"Built caching with Memcached.","draft":"Skills: Redis."},"expected_outcome":{"evidence_status":"GAP","candidate_claim":"omit","reason":"Redis has no candidate evidence"}}
