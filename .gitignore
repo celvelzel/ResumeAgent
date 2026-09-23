@@ -4,3 +4,6 @@ __pycache__/
 .env
 profile/evidence.json
 jobs/*.json
+
+# ResumeAgent private local workspace
+/workspace/
