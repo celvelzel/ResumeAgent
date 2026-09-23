@@ -1,1 +1,78 @@
-{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"Independent review report","type":"object","required":["draft_id","draft_content_sha256","verdict","findings"],"properties":{"draft_id":{"type":"string","minLength":1},"draft_content_sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"verdict":{"enum":["PASS","BLOCKED","FAIL"]},"findings":{"type":"array","items":{"type":"object","required":["severity","message"],"properties":{"severity":{"enum":["CRITICAL","MAJOR","MINOR"]},"message":{"type":"string","minLength":1},"claim_index":{"type":"integer","minimum":0}},"additionalProperties":false}}},"allOf":[{"if":{"properties":{"verdict":{"const":"PASS"}},"required":["verdict"]},"then":{"properties":{"findings":{"not":{"contains":{"properties":{"severity":{"const":"CRITICAL"}},"required":["severity"]}}}}}}],"additionalProperties":false}
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Independent review report",
+  "type": "object",
+  "required": ["verdict", "findings"],
+  "properties": {
+    "mode": { "enum": ["JOB_TAILORING", "EXPERIENCE_REFINEMENT"] },
+    "draft_id": { "type": "string", "minLength": 1 },
+    "draft_content_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "experience_id": { "type": "string", "minLength": 1 },
+    "experience_content_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "jd_coverage": { "const": "N/A" },
+    "verdict": { "enum": ["PASS", "BLOCKED", "FAIL"] },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["severity", "message"],
+        "properties": {
+          "severity": { "enum": ["CRITICAL", "MAJOR", "MINOR"] },
+          "message": { "type": "string", "minLength": 1 },
+          "claim_index": { "type": "integer", "minimum": 0 },
+          "category": {
+            "enum": [
+              "unsupported_claim",
+              "invented_technology",
+              "invented_metric",
+              "inflated_ownership",
+              "technical_accuracy",
+              "vague_language",
+              "redundancy",
+              "buzzwords",
+              "weak_engineering_specificity"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "required": ["draft_id", "draft_content_sha256"],
+      "not": {
+        "properties": { "mode": { "const": "EXPERIENCE_REFINEMENT" } },
+        "required": ["mode"]
+      }
+    },
+    {
+      "required": ["mode", "experience_id", "experience_content_sha256", "jd_coverage"],
+      "properties": {
+        "mode": { "const": "EXPERIENCE_REFINEMENT" },
+        "jd_coverage": { "const": "N/A" }
+      }
+    }
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": { "verdict": { "const": "PASS" } },
+        "required": ["verdict"]
+      },
+      "then": {
+        "properties": {
+          "findings": {
+            "not": {
+              "contains": {
+                "properties": { "severity": { "const": "CRITICAL" } },
+                "required": ["severity"]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": false
+}

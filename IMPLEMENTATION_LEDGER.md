@@ -24,3 +24,29 @@ Three canonical custom agents and six canonical skills; compatible project confi
 resolvable references and schemas; documented invocation; retained upstream attribution;
 no unsupported candidate technologies or metrics; explicit confirmation boundary;
 independent review gates finalization. Priority: TRUTH > RELEVANCE > IMPACT > WRITING QUALITY > ATS.
+
+## 2026-09-23 — Private workspace migration
+
+Migrated normal local candidate/JD/output storage from the prior repository-external recommendation to a repository-local, Git-ignored private workspace. Explicit external paths remain supported and take precedence when supplied.
+
+- Added the ignored local structure under workspace/ without creating or importing a candidate experience library.
+- Added tracked, explicitly synthetic examples under workspace.example/.
+- Updated AGENTS.md, README.md, the resume-pipeline Skill, profile guidance, and job-description guidance with path precedence, default output, source immutability, and privacy boundaries.
+- Extended tests/validate.py and tests/README.md with static workspace checks and documented behavior cases F–J.
+- Preserved all six Skills, all three custom agents, schemas, evidence classes, content-hash review invalidation, truthfulness rules, explicit Multi-Agent authorization, and the existing validation architecture.
+- No candidate files were copied, rewritten, or staged. No commit was created.
+
+Old preferred model: repository-external candidate inputs and outputs.
+New preferred model: repository-local, Git-ignored workspace/, with explicit external paths still available.
+
+Privacy limitation: .gitignore helps prevent accidental Git tracking. It does not prevent local process access, manual copying, ZIP/archive inclusion, backup software, or cloud-sync software.
+
+## 2026-09-23 — Experience Refinement Mode
+
+- Added `EXPERIENCE_REFINEMENT` alongside the existing `JOB_TAILORING` route in the sole workflow Skill.
+- Added a focused refinement reference, retaining main-thread discovery and the explicit Multi-Agent authorization gate.
+- Extended the existing evidence mapper and reviewer for the separate refinement status model; retained three agents and six Skills.
+- Added the refined-experience schema and a compatible review-report extension binding `experience_id` and `experience_content_sha256` while preserving legacy Job Tailoring fields.
+- Added synthetic behavior contracts K–S and extended static validation for schema, evidence references/statuses, hash invalidation, mode separation, and output routing.
+- Added README and permanent AGENTS rules for no-JD refinement and the dedicated output root.
+- No candidate source files were read or modified; no real refinement was performed. Validation results are recorded in `VALIDATION_REPORT.md` after execution.

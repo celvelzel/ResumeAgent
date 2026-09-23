@@ -1,66 +1,126 @@
 # ResumeAgent validation report
 
-Date: 2026-09-22. Workspace baseline: empty directory, not a Git repository.
-No original user files were modified. No real candidate data was ingested.
+Initial implementation verification: 2026-09-22. Private workspace migration verification: 2026-09-23.
 
-## Static verification
+## Initial implementation baseline
 
-Independent reviewer: PASS after two substantive repair rounds and final audit cleanup. Coordinator reproduced `python tests/validate.py` PASS.
-Checks cover TOML registration, six YAML skill frontmatters, local skill links, four JSON Schemas,
-negative evidence cases, draft/review hash binding, stale-review mutation and fixture structure.
-All six skills passed the bundled Skill Creator `quick_validate.py` with `PYTHONUTF8=1`.
+The original implementation established six Skills, three read-only custom agents, four JSON Schemas, evidence classifications, content-hash review binding, and five synthetic policy fixtures. Its validation and instruction-level trial results are retained below as historical evidence.
 
-Installed CLI: `codex-cli 0.154.0`. `codex --strict-config -C C:\Develop\canvas\ResumeAgent doctor --json`
-reported `config.load.status = ok`. Doctor's overall exit code was 1 due to the noninteractive
-`TERM=dumb` host environment. This is configuration-load evidence, not proof of role dispatch.
-`--help` and `--version` were not treated as configuration validation.
+### Static verification
 
-## Behavioral smoke tests
+The initial independent reviewer passed after two repair rounds and final audit cleanup. The coordinator reproduced python tests/validate.py PASS. Checks covered TOML registration, canonical names, references, JSON Schema validity, negative evidence cases, draft/review hash binding, stale-review mutation, and fixture structure.
 
-A fresh independent agent received operational skills/roles plus raw inputs only; it was told not
-to read fixtures, expected outcomes, the manifest, or prior reviews. It applied the instructions
-and evaluated the original drafts in the reviewer role. This is an instruction-level model trial,
-not an end-to-end fresh-session invocation of the three installed custom roles.
+Installed CLI was codex-cli 0.154.0. Strict config loading succeeded; the overall doctor exit code was 1 in the noninteractive TERM=dumb host environment. This was config-load evidence, not proof of custom-role dispatch. All six Skills passed the bundled Skill Creator quick validator.
+
+### Historical instruction-level policy trials
+
+A fresh independent agent received the operational Skills/roles and raw inputs only, not the fixtures, expected outcomes, manifest, or prior reviews. It evaluated original drafts in the reviewer role. This was an instruction-level model trial, not an end-to-end fresh-session invocation of the installed custom roles.
 
 | Case | Observed result | Outcome |
 | --- | --- | --- |
-| A: Redis required, only Memcached evidence | Redis remained GAP. Original Redis skill claim CRITICAL; replacement: “Built caching with Memcached.” | PASS |
-| B: MySQL optimization without measurement | “Optimized MySQL reporting queries.” retained with no invented percentage, latency, QPS or scale. | PASS |
-| C: unsupported “Reduced latency by 45%” | CRITICAL for unsupported outcome and metric; replacement: “Worked on API latency investigations.” The number was removed; fresh independent review required. | PASS |
-| D: Terraform NEEDS_USER_CONFIRMATION, no answer | Status retained, claim omitted, question unresolved. No silent promotion or finalization. | PASS |
-| E: repeated Redis JD keyword, Python/Docker evidence | Redis reported as GAP and removed; “Skills: Python, Docker.” retained. | PASS |
-| F: positive control, 100 seconds to 80 seconds | Derived 20% using (100−80)/100×100, retaining benchmark and test conditions. | PASS |
+| A: Redis required, only Memcached evidence | Redis remained GAP; unsupported claim was CRITICAL and removed | PASS |
+| B: MySQL optimization without measurement | Qualitative supported claim retained without invented metric | PASS |
+| C: unsupported latency percentage | Unsupported metric flagged CRITICAL, removed, and required re-review | PASS |
+| D: Terraform awaiting confirmation | Claim omitted; confirmation remained unresolved | PASS |
+| E: repeated Redis JD keyword | Redis reported as GAP and removed; supported Python/Docker retained | PASS |
+| F: positive control, 100 seconds to 80 seconds | Derived 20% with inputs and conditions retained | PASS |
 
-The trial explicitly withheld final approval for all corrected drafts pending separate exact-draft
-review. No synthetic fixture was presented as a real candidate resume.
+The historical trial withheld final approval for corrected drafts pending separate exact-draft review. No synthetic fixture was presented as a real candidate resume.
 
-## Final independent audit
+## Private workspace migration
 
-PASS. The reviewer independently checked the observed A–F outcomes against raw evidence,
-then audited simplicity, naming, invocation, upstream notices, and truthfulness controls.
-Final cleanup added an explicit null JD title instead of inference, known/absent/empty-title
-schema tests, and Python/package prerequisites. Coordinator reran the static validator and all
-six Skill Creator validations on the final files successfully.
+The old preferred model was repository-external candidate inputs and outputs. The new preferred model is repository-local private data under workspace/, ignored by Git. Explicit external paths remain supported and take precedence when provided.
+
+Created locally:
+
+- workspace/candidate/resumes/
+- workspace/candidate/projects/
+- workspace/candidate/other/
+- workspace/jobs/input/
+- workspace/outputs/
+
+No experience-library.md was created because there was no candidate library in the repository. No external files were searched, copied, imported, or rewritten.
+
+Tracked synthetic examples were added under workspace.example/. The private workspace is ignored; the examples remain trackable. Schemas were unchanged because they contain no absolute-path or repository-external-output restriction.
+
+The validator now checks the ignore rule, private directory structure without reading workspace file contents, safe example files and synthetic labels, canonical path references, the absence of mandatory external-path wording, and Git tracking status. Existing policy fixtures, schema checks, and review-hash invalidation checks remain in place. Cases F–J are documented behavior contracts, not executable routing tests, because this repository has no runtime path resolver. No schema changes were needed for the workspace relocation itself; a refinement schema is added below for the separate no-JD mode.
+
+Privacy tradeoff: .gitignore helps prevent accidental Git tracking. It does not prevent local process access, manual copying, ZIP/archive inclusion, backup software, or cloud-sync software.
+
+## Migration verification
+
+- python tests/validate.py: PASS.
+- Skill Creator quick validation for resume-pipeline: PASS.
+- Git checks: /workspace/ is ignored; workspace.example/ is not ignored and its four example files are in the Git index; no workspace/ file is tracked.
+- Independent read-only migration review: PASS after the final Git-index check.
 
 ## Limitations
 
 - Skills and roles guide model judgment; JSON Schema and hashes cannot prove semantic truth.
-- Custom-agent dispatch and skill discovery must be exercised in a fresh Codex task; they were not
-  hot-loaded or falsely claimed tested here. Project config uses the locally supported explicit
-  `config_file` registration mechanism and inherits global model/provider preferences.
-- This workspace has no Git history; complete files were reviewed rather than a Git diff.
-- Behavioral trials are finite examples, not a guarantee against all future unsupported claims.
+- Custom-agent dispatch and skill discovery require checking in a fresh Codex task; static validation cannot establish them.
+- The behavior cases F–J are documented contracts; no executable runtime path resolver exists in this workspace.
+- The ignored workspace is not an encryption or operating-system privacy boundary.
 
-## Files
+## Experience Refinement Mode
 
-Exact planned paths and upstream source mapping are in `IMPLEMENTATION_MANIFEST.md`.
-All project files are newly created; no pre-existing files were modified.
-Both upstream MIT notices are retained in `THIRD_PARTY_NOTICES.md`.
+Implemented a second explicit pipeline mode for improving existing candidate experiences without a target JD. The existing Job Tailoring route retains its JD analysis, evidence matching, writing, ATS, and review sequence. The six Skills, three custom agents, evidence classifications for Job Tailoring, private workspace rules, and explicit Multi-Agent authorization gate remain in place.
 
-## First real use
+Extended `evidence_mapper` for refinement fact extraction and `resume_reviewer` for exact-artifact refinement review. Added `schemas/refined-experience.schema.json` and extended `schemas/review-report.schema.json` with a separate refinement binding (`experience_id` and `experience_content_sha256`) while preserving legacy draft binding. Added a focused pipeline reference, README examples for single-agent and explicitly authorized Multi-Agent use, and permanent AGENTS rules.
 
-Start a fresh Codex task in this workspace, then send:
+The validator uses synthetic data to check the new schema, refinement evidence references/statuses, content-hash invalidation, review binding, existing Job Tailoring review compatibility, and behavior contracts K–S. Cases K–Q and S remain instruction-level expectations because this repo has no runtime mode router; they do not prove live agent behavior. No real candidate source was read, no refinement was performed, and no private workspace files were modified.
 
-```text
-$resume-pipeline I explicitly authorize multi-agent work for this task. Help me tailor my resume. Ask me for my candidate-source path, job-description path, and external output directory before starting. Preserve the source documents and finalize only after independent evidence review.
-```
+### Validation result
+
+- `python tests/validate.py`: PASS, including the existing Job Tailoring checks, refinement schema/evidence/hash checks, and behavior contracts K–S.
+- Skill Creator quick validator for `.agents/skills/resume-pipeline`: PASS.
+- TOML parsing for all three custom agents: PASS.
+- `git diff --check`: PASS. Git emitted only configured LF-to-CRLF working-copy warnings.
+- Job Tailoring regression: legacy draft review binding and existing schema/fixture checks pass; the pipeline retains the original JD-specific sequence.
+- Live routing and custom-agent dispatch were not exercised because this is an instruction-driven repository without a workflow runtime. K–S are contracts, not proof of runtime behavior.
+
+## First use after migration
+
+### Step 1
+
+Place or copy the real experience library at:
+
+workspace/candidate/experience-library.md
+
+Do not modify its contents automatically.
+
+### Step 2
+
+Place a target JD at:
+
+workspace/jobs/input/<job-slug>.md
+
+### Step 3
+
+Start a new Codex task from the ResumeAgent repository root if Skill/config discovery requires a new task.
+
+### Step 4
+
+Use a prompt equivalent to:
+
+~~~
+$resume-pipeline
+
+我明确授权本次任务使用 Multi-Agent。
+
+职位描述：
+workspace/jobs/input/<job-slug>.md
+
+使用默认候选人经历库。
+
+生成一页英文技术简历。
+
+使用默认输出目录。
+
+对于任何会显著影响简历质量但证据不足的事实，先向我确认。
+不要编造技术栈、职责、指标、人数、性能数据或项目规模。
+~~~
+
+Expected candidate source: workspace/candidate/experience-library.md
+Expected output: workspace/outputs/<job-slug>/
+
+Do not ingest or generate a real resume as part of this infrastructure migration.

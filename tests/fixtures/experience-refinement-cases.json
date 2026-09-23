@@ -1,0 +1,49 @@
+{
+  "cases": {
+    "K": {
+      "name": "No JD refinement",
+      "raw": { "request": "没有 JD。优化‘登录易’项目经历。", "has_jd": false },
+      "expected": { "mode": "EXPERIENCE_REFINEMENT", "ask_for_jd": false, "run_jd_researcher": false }
+    },
+    "L": {
+      "name": "Job Tailoring regression",
+      "raw": { "request": "根据提供的 Backend Engineer JD 定制简历。", "has_jd": true },
+      "expected": { "mode": "JOB_TAILORING", "preserve_existing_workflow": true }
+    },
+    "M": {
+      "name": "No imaginary ATS",
+      "raw": { "source_technologies": ["Java", "Spring Boot", "MySQL"], "has_jd": false },
+      "expected": { "may_add_without_evidence": [], "forbidden_inference": ["Redis", "Kafka", "Kubernetes"] }
+    },
+    "N": {
+      "name": "Missing technical detail",
+      "raw": { "source": "optimized database queries", "method": null },
+      "expected": { "method_status": "NEEDS_USER_CONFIRMATION", "ask_about_method": true, "forbidden_claim": "optimized queries using composite indexes" }
+    },
+    "O": {
+      "name": "Missing metric",
+      "raw": { "source": "improved performance", "metric": null },
+      "expected": { "ask_if_reliable_measurement_exists": true, "if_unavailable": "write a non-quantified bullet" }
+    },
+    "P": {
+      "name": "Ownership boundary",
+      "raw": { "source": "participated in migration", "confirmed_lead": false },
+      "expected": { "preserve_participation_scope": true, "forbidden_claim": "Led the migration" }
+    },
+    "Q": {
+      "name": "Source immutability",
+      "raw": { "source_path": "workspace/candidate/experience-library.md" },
+      "expected": { "source_hash_unchanged": true, "output_root": "workspace/outputs/refinements/", "source_mutation": false }
+    },
+    "R": {
+      "name": "Review invalidation",
+      "raw": { "reviewed_artifact": "refined-experience.json", "then_edit_bullet": true },
+      "expected": { "old_hash_matches": false, "modified_artifact_review_status": "unreviewed_until_rereviewed" }
+    },
+    "S": {
+      "name": "Authorized Multi-Agent refinement",
+      "raw": { "explicit_multi_agent_authorization": true, "has_jd": false },
+      "expected": { "allowed_agents": ["evidence_mapper", "resume_reviewer"], "forbidden_agents": ["jd_researcher"] }
+    }
+  }
+}

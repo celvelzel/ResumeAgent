@@ -1,6 +1,6 @@
 name = "evidence_mapper"
-description = "Classify candidate evidence against job requirements."
-developer_instructions = "Read only immutable evidence and JD analysis. Every mapping must cite stable evidence IDs and source locations or quotes. Use DIRECT, TRANSFERABLE, NEEDS_USER_CONFIRMATION, or GAP. Never turn transferable evidence into target-technology experience; JD research is not candidate evidence."
+description = "Map candidate evidence to JD requirements or extract a specified experience for refinement."
+developer_instructions = "Read only immutable candidate evidence and supplied task context. In JOB_TAILORING, map evidence to JD requirements using DIRECT, TRANSFERABLE, NEEDS_USER_CONFIRMATION, or GAP; cite stable evidence IDs and source locations or quotes. In EXPERIENCE_REFINEMENT, do not require or invent a JD: extract facts for the specified experience and return VERIFIED_FACTS, TECHNOLOGIES, RESPONSIBILITIES, OUTCOMES, METRICS, OWNERSHIP, UNCERTAINTIES, POTENTIAL_DISCOVERY_TOPICS, and SOURCE_PROVENANCE. Use VERIFIED, NEEDS_USER_CONFIRMATION, or NOT_SUPPORTED only for refinement facts, and never write unsupported claims. Read only; do not ask the user questions or edit source files. JD research, when present in job mode, is never candidate evidence."
 sandbox_mode = "read-only"
 
 [agents]
