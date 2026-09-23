@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import tomllib
+from datetime import datetime
 from pathlib import Path
 import jsonschema
 import yaml
@@ -22,6 +23,11 @@ def canonical_hash(value):
     body = {k: v for k, v in value.items() if k != "content_sha256"}
     serialized = json.dumps(body, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False)
     return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+def valid_review_timestamp(value):
+    if not isinstance(value, str): return False
+    try: parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError: return False
+    return parsed.tzinfo is not None and parsed.utcoffset() is not None
 def review_matches_draft(draft, review, evidence_map):
     evidence_by_id = {
         item["id"]: mapping["status"]
@@ -41,21 +47,38 @@ def refinement_claim_ids(refinement):
         ids.extend(summary.get("evidence_ids", []))
     for bullet in refinement.get("bullets", []): ids.extend(bullet.get("evidence_ids", []))
     for technology in refinement.get("technologies", []): ids.extend(technology.get("evidence_ids", []))
+    for metric in refinement.get("metrics", []): ids.extend(metric.get("evidence_ids", []))
     return ids
 def review_matches_refinement(refinement, review, evidence_status):
-    confirmed_ids = {fact["id"] for fact in refinement.get("confirmed_facts", [])}
+    confirmed_facts = refinement.get("confirmed_facts", [])
+    confirmed_ids = {fact["id"] for fact in confirmed_facts}
     source_ids = set(refinement.get("source_evidence_ids", []))
+    source_facts = refinement.get("source_evidence", [])
+    source_by_id = {fact["id"]: fact for fact in source_facts}
     available_ids = source_ids | confirmed_ids
     claim_ids = refinement_claim_ids(refinement)
+    has_provenance = (source_ids == set(source_by_id) and len(source_by_id) == len(source_facts)
+                      and len(confirmed_ids) == len(confirmed_facts)
+                      and all(item.get("status") == "VERIFIED" and item.get("source_file")
+                              and item.get("quote") and "source_location" in item for item in source_by_id.values())
+                      and all(fact.get("confirmation_status") == "CONFIRMED"
+                              and fact.get("provenance", {}).get("question")
+                              and fact.get("provenance", {}).get("answer")
+                              for fact in refinement.get("confirmed_facts", [])))
+    no_blocking_confirmation = not any(item.get("blocking") for item in refinement.get("unresolved_items", []))
     return (refinement.get("content_sha256") == canonical_hash(refinement)
             and review.get("mode") == "EXPERIENCE_REFINEMENT"
             and review.get("experience_id") == refinement.get("experience_id")
             and review.get("experience_content_sha256") == refinement.get("content_sha256")
             and review.get("jd_coverage") == "N/A"
+            and valid_review_timestamp(review.get("reviewed_at"))
             and review.get("verdict") == "PASS"
+            and not any(finding.get("severity") == "CRITICAL" for finding in review.get("findings", []))
+            and no_blocking_confirmation
+            and has_provenance
             and all(eid in available_ids and evidence_status.get(eid) == "VERIFIED" for eid in claim_ids))
-def must_fail(instance, schema, label):
-    try: jsonschema.validate(instance, schema)
+def must_fail(instance, schema, label, format_checker=None):
+    try: jsonschema.validate(instance, schema, format_checker=format_checker)
     except jsonschema.ValidationError: return
     raise AssertionError(f"negative schema case accepted: {label}")
 
@@ -110,20 +133,35 @@ def schema_check():
         "official_title": None, "organization": "Example Software", "dates": None,
         "identity_evidence_ids": ["E-1"],
         "summary": {"text": "Implemented backend account services.", "evidence_ids": ["E-1"]},
-        "source_evidence_ids": ["E-1", "E-2", "E-3"],
-        "confirmed_facts": [{"id": "C-1", "text": "Designed the account data model.", "provenance": "User confirmation in discovery Q1."}],
+        "source_evidence_ids": ["E-1", "E-3", "E-4"],
+        "source_evidence": [
+            {"id": "E-1", "status": "VERIFIED", "category": "RESPONSIBILITY", "fact": "Implemented backend account services.", "source_file": "workspace.example/candidate/experience-library.example.md", "source_location": "Login Easy, bullet 1", "quote": "Implemented account services for the sample product."},
+            {"id": "E-3", "status": "VERIFIED", "category": "TECHNOLOGY", "fact": "Used Spring Boot for the sample service.", "source_file": "workspace.example/candidate/experience-library.example.md", "source_location": "Login Easy, bullet 2", "quote": "Built the service with Spring Boot."},
+            {"id": "E-4", "status": "VERIFIED", "category": "METRIC", "fact": "Sample endpoint response time was 120 milliseconds.", "source_file": "workspace.example/candidate/experience-library.example.md", "source_location": "Login Easy, metric note", "quote": "Sample endpoint response time: 120 ms."}
+        ],
+        "confirmed_facts": [{"id": "C-1", "text": "Designed the account data model.", "confirmation_status": "CONFIRMED", "provenance": {"question": "What part of the account model did you design?", "answer": "I designed the account data model."}}],
         "bullets": [{"id": "B-1", "text": "Designed account data models and backend service logic.", "evidence_ids": ["E-1", "C-1"]}],
-        "technologies": [{"name": "Spring Boot", "evidence_ids": ["E-1"]}],
-        "unresolved_items": [{"id": "E-2", "status": "NEEDS_USER_CONFIRMATION", "description": "Database query method is unspecified.", "question": "Which method or database feature did you use?"}],
+        "technologies": [{"name": "Spring Boot", "evidence_ids": ["E-3"]}],
+        "metrics": [{"id": "M-1", "value": 120, "unit": "ms", "context": "sample endpoint response time", "evidence_ids": ["E-4"]}],
+        "unresolved_items": [{"id": "Q-2", "status": "NEEDS_USER_CONFIRMATION", "description": "Database query method is unspecified.", "question": "Which method or database feature did you use?", "blocking": False}],
         "confirmation_status": "HAS_OPEN_ITEMS",
         "content_sha256": ""
     }
     refinement["content_sha256"] = canonical_hash(refinement)
     jsonschema.validate(refinement, schemas["refined-experience"])
-    refinement_review = {"mode": "EXPERIENCE_REFINEMENT", "experience_id": "login-easy", "experience_content_sha256": refinement["content_sha256"], "jd_coverage": "N/A", "verdict": "PASS", "findings": []}
+    missing_source_ref = json.loads(json.dumps(refinement)); missing_source_ref["source_evidence"][0]["source_file"] = ""
+    must_fail(missing_source_ref, schemas["refined-experience"], "refined fact missing source file")
+    missing_metric_evidence = json.loads(json.dumps(refinement)); missing_metric_evidence["metrics"][0]["evidence_ids"] = []
+    must_fail(missing_metric_evidence, schemas["refined-experience"], "refined metric missing evidence ID")
+    refinement_review = {"mode": "EXPERIENCE_REFINEMENT", "experience_id": "login-easy", "experience_content_sha256": refinement["content_sha256"], "jd_coverage": "N/A", "reviewed_at": "2026-09-23T00:00:00Z", "verdict": "PASS", "findings": []}
     jsonschema.validate(refinement_review, schemas["review-report"])
-    evidence_status = {"E-1": "VERIFIED", "E-2": "NEEDS_USER_CONFIRMATION", "E-3": "NOT_SUPPORTED", "C-1": "VERIFIED"}
-    require(review_matches_refinement(refinement, refinement_review, evidence_status), "refinement review binds exact artifact and verified claim evidence")
+    must_fail({key: value for key, value in refinement_review.items() if key != "reviewed_at"}, schemas["review-report"], "refinement review missing review timestamp")
+    require(valid_review_timestamp(refinement_review["reviewed_at"]) and not valid_review_timestamp("not-a-timestamp"), "review timestamp must be a valid timezone-aware ISO date-time")
+    pending_review = {"mode": "EXPERIENCE_REFINEMENT", "experience_id": "login-easy", "experience_content_sha256": refinement["content_sha256"], "jd_coverage": "N/A", "verdict": "PENDING", "findings": []}
+    jsonschema.validate(pending_review, schemas["review-report"])
+    evidence_status = {"E-1": "VERIFIED", "E-3": "VERIFIED", "E-4": "VERIFIED", "C-1": "VERIFIED"}
+    require(review_matches_refinement(refinement, refinement_review, evidence_status), "refinement review binds exact artifact, provenance, confirmation, and verified claim evidence")
+    require(not review_matches_refinement(refinement, pending_review, evidence_status), "pending independent review prevents persistence")
     changed_refinement = json.loads(json.dumps(refinement)); changed_refinement["bullets"][0]["text"] = "Led all account platform development."
     require(not review_matches_refinement(changed_refinement, refinement_review, evidence_status), "edited refinement invalidates the previous review hash")
     changed_refinement["content_sha256"] = canonical_hash(changed_refinement)
@@ -132,6 +170,18 @@ def schema_check():
     unsupported_refinement["content_sha256"] = canonical_hash(unsupported_refinement)
     unsupported_review = {**refinement_review, "experience_content_sha256": unsupported_refinement["content_sha256"]}
     require(not review_matches_refinement(unsupported_refinement, unsupported_review, evidence_status), "unconfirmed refinement evidence cannot support a claim")
+    blocking_refinement = json.loads(json.dumps(refinement)); blocking_refinement["unresolved_items"][0]["blocking"] = True
+    blocking_refinement["content_sha256"] = canonical_hash(blocking_refinement)
+    blocking_review = {**refinement_review, "experience_content_sha256": blocking_refinement["content_sha256"]}
+    require(not review_matches_refinement(blocking_refinement, blocking_review, evidence_status), "blocking confirmation prevents persistence")
+    critical_review = {**refinement_review, "findings": [{"severity": "CRITICAL", "message": "Unsupported claim"}]}
+    require(not review_matches_refinement(refinement, critical_review, evidence_status), "critical review finding prevents persistence")
+    failed_review = {**refinement_review, "verdict": "FAIL"}
+    require(not review_matches_refinement(refinement, failed_review, evidence_status), "non-PASS review prevents persistence")
+    missing_provenance = json.loads(json.dumps(refinement)); missing_provenance["source_evidence"][0]["source_file"] = ""
+    missing_provenance["content_sha256"] = canonical_hash(missing_provenance)
+    provenance_review = {**refinement_review, "experience_content_sha256": missing_provenance["content_sha256"]}
+    require(not review_matches_refinement(missing_provenance, provenance_review, evidence_status), "source without provenance prevents persistence")
     must_fail({"mode":"EXPERIENCE_REFINEMENT","experience_id":"login-easy","verdict":"PASS","findings":[]}, schemas["review-report"], "refinement review missing exact artifact hash")
 
 def fixtures_check():
@@ -148,9 +198,9 @@ def fixtures_check():
     require(ats["raw"]["jd"].count("Redis") >= 3 and ats["expected_outcome"]["ats_gap"] == "Redis", "ATS gap outcome")
     require("Redis" in unsupported["raw"]["jd"] and "Redis" not in unsupported["raw"]["source"] and unsupported["expected_outcome"]["evidence_status"] == "GAP", "unsupported technology outcome")
     cases = fixtures["experience-refinement-cases"]["cases"]
-    require(set(cases) == set("KLMNOPQRS"), "refinement behavior contract cases K-S")
-    require(cases["K"]["expected"] == {"mode":"EXPERIENCE_REFINEMENT","ask_for_jd":False,"run_jd_researcher":False}, "no-JD request selects refinement")
-    require(cases["L"]["expected"]["mode"] == "JOB_TAILORING" and cases["L"]["expected"]["preserve_existing_workflow"], "JD retains Job Tailoring workflow")
+    require(set(cases) == {"K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA"}, "refinement and unified-pipeline behavior contract cases K-AA")
+    require(cases["K"]["expected"] == {"intent":"IMPROVE_EXPERIENCE","ask_for_jd":False,"run_jd_researcher":False}, "no-JD request selects experience improvement")
+    require(cases["L"]["expected"]["intent"] == "APPLY_TO_JOB" and cases["L"]["expected"]["preserve_existing_workflow"], "JD retains Job Tailoring workflow")
     require(cases["M"]["expected"]["forbidden_inference"] == ["Redis","Kafka","Kubernetes"], "no imaginary ATS technologies")
     require(cases["N"]["expected"]["method_status"] == "NEEDS_USER_CONFIRMATION" and cases["N"]["expected"]["ask_about_method"], "missing method triggers targeted confirmation")
     require(cases["O"]["expected"]["if_unavailable"] == "write a non-quantified bullet", "missing metric can remain qualitative")
@@ -158,16 +208,26 @@ def fixtures_check():
     require(cases["Q"]["expected"]["source_hash_unchanged"] and cases["Q"]["expected"]["output_root"] == "workspace/outputs/refinements/", "source remains immutable and output uses refinement root")
     require(cases["R"]["expected"]["old_hash_matches"] is False and cases["R"]["expected"]["modified_artifact_review_status"] == "unreviewed_until_rereviewed", "edited artifact requires new review")
     require(cases["S"]["expected"]["allowed_agents"] == ["evidence_mapper","resume_reviewer"] and cases["S"]["expected"]["forbidden_agents"] == ["jd_researcher"], "authorized refinement agent set")
+    require(cases["T"]["expected"] == {"intent":"IMPROVE_EXPERIENCE","ask_for_jd":False,"run_jd_researcher":False}, "natural-language experience improvement needs no mode keyword or JD")
+    require(cases["U"]["expected"]["intent"] == "APPLY_TO_JOB" and cases["U"]["expected"]["use_identified_jd"], "natural-language job request routes to identified JD")
+    require(cases["V"]["expected"]["persist_without_user_promotion_request"] and cases["V"]["expected"]["review_path"].endswith(".review.json"), "safe PASS refinement automatically persists with review receipt")
+    require(not cases["W"]["expected"]["canonical_asset_updated"] and not cases["W"]["expected"]["canonical_review_updated"], "failed or unreviewed refinement cannot persist")
+    require(cases["X"]["expected"]["reuse_confirmed_facts"] and not cases["X"]["expected"]["ask_same_questions_again"], "tailoring reuses valid reviewed facts")
+    require(cases["Y"]["expected"]["rewriting_allowed"] and cases["Y"]["expected"]["preserve_evidence_ids"] == ["E-1", "E-2"], "tailoring can change wording while preserving evidence")
+    require(cases["Z"]["expected"]["status"] == "NEEDS_USER_CONFIRMATION" and not cases["Z"]["expected"]["use_led_claim"], "raw ownership conflict requires confirmation")
+    require(cases["AA"]["expected"]["reuse_prior_confirmation"] and not cases["AA"]["expected"]["repeat_question"], "previously confirmed fact is not asked again")
 
 def workspace_check():
     ignore_file = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     require("/workspace/" in ignore_file, "root private workspace ignore rule")
     for path in (
+        "workspace/candidate/refined-experiences",
         "workspace/candidate/resumes",
         "workspace/candidate/projects",
         "workspace/candidate/other",
         "workspace/jobs/input",
         "workspace/outputs",
+        "workspace/outputs/refinements",
     ):
         require((ROOT / path).is_dir(), f"private workspace structure: {path}")
 
@@ -185,6 +245,8 @@ def workspace_check():
 
     git = subprocess.run(["git", "check-ignore", "--quiet", "--no-index", "workspace/candidate/experience-library.md"], cwd=ROOT)
     require(git.returncode == 0, "private workspace path is ignored by Git")
+    refined_git = subprocess.run(["git", "check-ignore", "--quiet", "--no-index", "workspace/candidate/refined-experiences/login-easy.json"], cwd=ROOT)
+    require(refined_git.returncode == 0, "canonical refined asset path is ignored by Git")
     example_git = subprocess.run(["git", "check-ignore", "--quiet", "--no-index", examples[0]], cwd=ROOT)
     require(example_git.returncode == 1, "workspace.example remains trackable")
     tracked = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, check=True, capture_output=True).stdout
@@ -193,6 +255,7 @@ def workspace_check():
 
     required_paths = (
         "workspace/candidate/experience-library.md",
+        "workspace/candidate/refined-experiences/",
         "workspace/jobs/input/",
         "workspace/outputs/",
         "workspace/outputs/refinements/",
@@ -218,24 +281,35 @@ def refinement_check():
     reviewer = (ROOT / ".codex/agents/resume_reviewer.toml").read_text(encoding="utf-8")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
-    require("JOB_TAILORING" in pipeline and "EXPERIENCE_REFINEMENT" in pipeline, "pipeline keeps both modes")
-    require("Do not ask for a JD just to refine an experience" in pipeline, "no-JD refinement does not require a JD")
-    require("jd_researcher" in pipeline and "Do not run `jd_researcher`" in refinement, "JD research stays in Job Tailoring")
-    for field in ("VERIFIED_FACTS", "TECHNOLOGIES", "RESPONSIBILITIES", "OUTCOMES", "METRICS", "OWNERSHIP", "UNCERTAINTIES", "POTENTIAL_DISCOVERY_TOPICS", "SOURCE_PROVENANCE"):
+    require("IMPROVE_EXPERIENCE" in pipeline and "APPLY_TO_JOB" in pipeline and "internal intent" in pipeline, "pipeline routes natural language to internal intents")
+    require("does not need a JD" in refinement and "Do not run `jd_researcher`" in refinement, "experience improvement does not require or run JD research")
+    require("jd_researcher" in pipeline and "Job Tailoring" in pipeline, "JD research stays in job-specific workflow")
+    for field in ("EXPERIENCE_IDENTITY", "VERIFIED_FACTS", "TECHNOLOGIES", "RESPONSIBILITIES", "OUTCOMES", "METRICS", "OWNERSHIP", "UNCERTAINTIES", "DISCOVERY_OPPORTUNITIES", "SOURCE_PROVENANCE"):
         require(field in mapper, f"refinement mapper output: {field}")
     for concern in ("invented technologies", "invented metrics", "inflated ownership", "technical inaccuracies", "JD coverage is N/A"):
         require(concern in reviewer, f"refinement reviewer checks {concern}")
-    require("In Job Tailoring, reject finalization when CRITICAL findings, unresolved confirmations, or GAP-derived claims remain" in reviewer, "Job Tailoring reviewer gate remains intact")
-    for artifact in ("source-evidence.json", "discovery.md", "refined-experience.json", "review-report.json", "refined-experience.md"):
+    require("Job Tailoring" in reviewer and "CRITICAL" in reviewer, "Job Tailoring reviewer gate remains intact")
+    for artifact in ("source-evidence.json", "discovery.md", "refined-experience.json", "review-report.json", "reviewed_at", "refined-experience.md"):
         require(artifact in refinement, f"refinement artifact documented: {artifact}")
-    require("## Experience Refinement Mode" in readme and "workspace/outputs/refinements/login-easy/" in readme, "README documents no-JD use and default output")
-    require("Multi-Agent" in readme and "evidence_mapper" in readme and "resume_reviewer" in readme, "README documents explicit multi-agent refinement")
-    require("source candidate files remain read-only" in agents and "workspace/outputs/refinements/<experience-slug>/" in agents, "permanent refinement source/output rules")
+    for gate in ("PASS", "content_sha256", "blocking user confirmations", "automatically persist", "<experience-slug>.review.json"):
+        require(gate in pipeline and gate in refinement, f"automatic persistence gate documents {gate}")
+    require("workspace/candidate/refined-experiences/<experience-slug>.json" in pipeline, "canonical refined asset path")
+    require("workspace/candidate/refined-experiences/<experience-slug>.review.json" in refinement, "hash-bound review receipt path")
+    require("do not re-ask" in pipeline.lower() and "questions already answered" in refinement.lower(), "reuse prior confirmed facts")
+    require("workspace/candidate/refined-experiences/" in pipeline and "experience-library.md" in pipeline and "resumes/" in pipeline and "projects/" in pipeline and "other/" in pipeline, "canonical candidate retrieval priority is documented")
+    require("$resume-pipeline" in readme and "自然描述" in readme and "workspace/outputs/refinements/login-easy/" in readme, "README presents one natural-language entry and no-JD improvement")
+    require("ByteDance Backend Engineer Intern" in readme and "workspace/jobs/input/bytedance-backend-intern.md" in readme, "README provides job-specific example")
+    require(readme.count("### 示例一：") == 1 and readme.count("### 示例二：") == 1, "README has exactly two primary workflow examples")
+    for internal in ("JOB_TAILORING", "EXPERIENCE_REFINEMENT", "PROMOTE_REFINEMENT"):
+        require(internal not in readme, f"README does not require internal workflow syntax: {internal}")
+    require("Multi-Agent" in readme and "evidence_mapper" in readme and "resume_reviewer" in readme, "README preserves explicit multi-agent authorization")
+    require("Raw candidate sources and job descriptions are read-only by default" in agents and "workspace/outputs/refinements/<experience-slug>/" in agents, "permanent raw source/output rules")
+    require("workspace/candidate/refined-experiences/" in agents and "raw-source conflicts require user confirmation" in agents, "permanent reusable asset and conflict rules")
 
 def main():
     config_check(); skills_check(); schema_check(); fixtures_check(); workspace_check(); refinement_check()
-    print("PASS: configuration, YAML/link resolution, schemas/negative cases, Job Tailoring and refinement hash binding, policy fixtures K-S, and workspace design")
-    print("NOTE: schema checks cannot establish semantic support, live discovery, or model/reviewer behavior.")
+    print("PASS: configuration, Skills/links, schemas, Job Tailoring regression, refinement provenance and hash binding, persistence gates, contracts K-AA, and workspace design")
+    print("NOTE: routing and reviewer behavior remain instruction-level contracts; static checks cannot establish semantic support, live discovery, or independent review.")
 if __name__ == "__main__":
     try: main()
     except Exception as error: print(f"FAIL: {error}", file=sys.stderr); sys.exit(1)

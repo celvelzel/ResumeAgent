@@ -6,26 +6,29 @@ The static validator checks role and Skill counts, references, schemas, truthful
 
 ## Workspace behavior cases
 
-F. Default candidate source: when `workspace/candidate/experience-library.md` exists and no candidate path was given, use it without asking for a path.
+F. Default candidate retrieval: use valid reviewed refined assets first, then `experience-library.md`, relevant `resumes/`, `projects/`, and `other/` evidence.
 G. Explicit candidate override: when the user provides an external path such as `D:\Private\candidate.md`, use it instead of the workspace default.
 H. Default output: after the company and role are confirmed and no output path was given, use `workspace/outputs/<normalized-job-slug>/`.
-I. Input immutability: generation leaves `workspace/candidate/**` and `workspace/jobs/input/**` unchanged unless the user explicitly requests a source update.
+I. Input immutability: raw candidate sources and `workspace/jobs/input/**` stay unchanged; only a safely reviewed refined asset and its matching receipt may be automatically written under `workspace/candidate/refined-experiences/`.
 J. Workspace privacy: no file under `workspace/` appears in tracked Git files.
 
 F–J are documented behavior contracts for the instruction-driven workflow, not executable end-to-end routing tests; this repository has no runtime path resolver. The validator checks their static workspace and instruction prerequisites. The fixture checks remain deterministic policy examples, not proof of model behavior, live discovery, or independent review.
 
-## Experience Refinement behavior cases
+## Unified natural-language pipeline behavior cases
 
-`fixtures/experience-refinement-cases.json` records the requested K–S contracts for the no-JD refinement mode:
+`fixtures/experience-refinement-cases.json` records the requested K–AA contracts for natural-language routing and refinement reuse:
 
-- K: refining an experience without a JD does not request a JD or run `jd_researcher`.
-- L: a supplied JD still selects the existing Job Tailoring workflow.
+- K and T: natural-language experience improvement routes without requiring a JD or mode keyword.
+- L and U: an identified JD or job application request keeps the existing Job Tailoring workflow.
 - M: refinement does not add common backend technologies without evidence.
 - N: an unspecified database optimization method stays `NEEDS_USER_CONFIRMATION` and prompts a focused question.
 - O: ask about a reliable performance measurement; if unavailable, use a qualitative bullet.
 - P: participation in a migration does not become leadership.
 - Q: the source library remains unchanged and outputs use `workspace/outputs/refinements/`.
 - R: editing a reviewed bullet invalidates the prior content hash and review.
-- S: with explicit authorization, only `evidence_mapper` and `resume_reviewer` may be used; `jd_researcher` is excluded without a JD.
+- S: with explicit authorization, only `evidence_mapper` and `resume_reviewer` may be used for experience improvement; `jd_researcher` is excluded without a JD.
+- V and W: a successful exact-hash PASS review persists automatically with a sibling review receipt; failed, stale, blocking, or CRITICAL cases do not update either canonical file.
+- X and AA: future tailoring reuses prior confirmed facts without repeating questions when the asset is valid and no conflict or new detail is needed.
+- Y and Z: tailoring may rephrase approved wording while preserving evidence, and raw-source conflicts prevent inflated ownership claims.
 
-The validator exercises the refined-experience schema, cross-checks claim evidence statuses and review binding on synthetic data, and verifies that edits invalidate the hash. K–Q and S are still instruction-level behavior contracts rather than end-to-end agent routing tests; this repository has no workflow runtime, and static checks cannot prove model behavior or actual independent review.
+The validator exercises the refined-experience schema, source provenance, confirmation provenance, evidence references and statuses, review binding, persistence gates, and hash invalidation on synthetic data. These remain instruction-level behavior contracts rather than end-to-end routing tests; this repository has no workflow runtime, and static checks cannot prove model behavior or actual independent review.

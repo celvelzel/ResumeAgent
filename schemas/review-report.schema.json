@@ -9,8 +9,9 @@
     "draft_content_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
     "experience_id": { "type": "string", "minLength": 1 },
     "experience_content_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "reviewed_at": { "type": "string", "format": "date-time" },
     "jd_coverage": { "const": "N/A" },
-    "verdict": { "enum": ["PASS", "BLOCKED", "FAIL"] },
+    "verdict": { "enum": ["PASS", "BLOCKED", "FAIL", "PENDING"] },
     "findings": {
       "type": "array",
       "items": {
@@ -57,6 +58,18 @@
   "allOf": [
     {
       "if": {
+        "properties": {
+          "verdict": { "const": "PASS" },
+          "mode": { "const": "EXPERIENCE_REFINEMENT" }
+        },
+        "required": ["verdict", "mode"]
+      },
+      "then": {
+        "required": ["reviewed_at"]
+      }
+    },
+    {
+      "if": {
         "properties": { "verdict": { "const": "PASS" } },
         "required": ["verdict"]
       },
@@ -71,6 +84,16 @@
             }
           }
         }
+      }
+    },
+    {
+      "if": {
+        "properties": { "verdict": { "const": "PENDING" } },
+        "required": ["verdict"]
+      },
+      "then": {
+        "properties": { "mode": { "const": "EXPERIENCE_REFINEMENT" } },
+        "required": ["mode"]
       }
     }
   ],

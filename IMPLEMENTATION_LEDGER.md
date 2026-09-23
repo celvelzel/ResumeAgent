@@ -50,3 +50,15 @@ Privacy limitation: .gitignore helps prevent accidental Git tracking. It does no
 - Added synthetic behavior contracts K–S and extended static validation for schema, evidence references/statuses, hash invalidation, mode separation, and output routing.
 - Added README and permanent AGENTS rules for no-JD refinement and the dedicated output root.
 - No candidate source files were read or modified; no real refinement was performed. Validation results are recorded in `VALIDATION_REPORT.md` after execution.
+
+## 2026-09-23 — Unified Natural-Language Pipeline
+
+- Previous model: users selected explicit workflow modes and separately requested persistence. New model: one `$resume-pipeline` entry point → natural-language intent inference → internal workflow routing → automatic persistence after review and safety gates.
+- Replaced user-facing workflow selection with natural-language intent routing from the single `$resume-pipeline` entry point. Internal intent labels remain implementation details.
+- Kept Job Tailoring behavior and the no-JD experience-improvement workflow; advanced natural-language constraints and the explicit Multi-Agent authorization gate remain available.
+- Defined automatic persistence of reviewed experience assets, with a sibling review receipt, exact content-hash binding, source provenance, no blocking confirmation, and no CRITICAL finding gates.
+- Updated default candidate retrieval to check valid refined assets before raw library, resumes, projects, and other relevant candidate evidence; raw-source conflicts require confirmation and prior confirmed facts are reused.
+- Extended the existing refined-experience and review-report schemas; no new schemas, Skills, agents, databases, or runtime framework were added.
+- Added synthetic behavior contracts T–AA and strengthened static validation for provenance, review receipts, persistence gates, intent routing, and non-repeated confirmations.
+- Rewrote README user guidance around two natural-language examples and updated AGENTS.md rules. No real refinement or tailored resume was produced; private source files were not read.
+- Single-agent implementation followed the repository's explicit authorization gate. Validation status is recorded in `VALIDATION_REPORT.md` after execution.

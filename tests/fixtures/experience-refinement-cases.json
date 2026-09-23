@@ -1,14 +1,14 @@
 {
   "cases": {
     "K": {
-      "name": "No JD refinement",
-      "raw": { "request": "没有 JD。优化‘登录易’项目经历。", "has_jd": false },
-      "expected": { "mode": "EXPERIENCE_REFINEMENT", "ask_for_jd": false, "run_jd_researcher": false }
+      "name": "Natural-language experience improvement",
+      "raw": { "request": "帮我优化‘登录易’项目经历。", "has_jd": false, "uses_internal_mode_name": false },
+      "expected": { "intent": "IMPROVE_EXPERIENCE", "ask_for_jd": false, "run_jd_researcher": false }
     },
     "L": {
       "name": "Job Tailoring regression",
-      "raw": { "request": "根据提供的 Backend Engineer JD 定制简历。", "has_jd": true },
-      "expected": { "mode": "JOB_TAILORING", "preserve_existing_workflow": true }
+      "raw": { "request": "根据提供的 Backend Engineer JD 定制简历。", "has_jd": true, "uses_internal_mode_name": false },
+      "expected": { "intent": "APPLY_TO_JOB", "preserve_existing_workflow": true }
     },
     "M": {
       "name": "No imaginary ATS",
@@ -44,6 +44,46 @@
       "name": "Authorized Multi-Agent refinement",
       "raw": { "explicit_multi_agent_authorization": true, "has_jd": false },
       "expected": { "allowed_agents": ["evidence_mapper", "resume_reviewer"], "forbidden_agents": ["jd_researcher"] }
+    },
+    "T": {
+      "name": "Natural-language improvement without mode keyword",
+      "raw": { "request": "帮我优化经历库里的‘登录易’项目，主要适合后端开发。", "has_jd": false, "mentions_intent_enum": false },
+      "expected": { "intent": "IMPROVE_EXPERIENCE", "ask_for_jd": false, "run_jd_researcher": false }
+    },
+    "U": {
+      "name": "Natural-language job application with identified JD",
+      "raw": { "request": "我要申请这个岗位，这是 JD。", "jd_path": "workspace/jobs/input/sample-backend.md", "mentions_intent_enum": false },
+      "expected": { "intent": "APPLY_TO_JOB", "use_identified_jd": true, "preserve_existing_workflow": true }
+    },
+    "V": {
+      "name": "Successful reviewed refinement auto-persists",
+      "raw": { "review_verdict": "PASS", "content_hash_valid": true, "blocking_confirmations": 0, "critical_findings": 0, "multi_agent_authorized": true },
+      "expected": { "persist_without_user_promotion_request": true, "asset_path": "workspace/candidate/refined-experiences/login-easy.json", "review_path": "workspace/candidate/refined-experiences/login-easy.review.json", "working_artifacts_retained": "workspace/outputs/refinements/login-easy/" }
+    },
+    "W": {
+      "name": "Failed refinement remains a working artifact",
+      "raw": { "review_verdict": "FAIL", "content_hash_valid": false, "blocking_confirmations": 1, "critical_findings": 1 },
+      "expected": { "canonical_asset_updated": false, "canonical_review_updated": false, "working_artifacts_retained": "workspace/outputs/refinements/login-easy/" }
+    },
+    "X": {
+      "name": "Job tailoring reuses valid refined evidence",
+      "raw": { "asset_review_verdict": "PASS", "asset_hash_valid": true, "confirmed_facts": ["Spring Boot", "MySQL", "incremental synchronization"], "jd": "backend engineering" },
+      "expected": { "intent": "APPLY_TO_JOB", "reuse_confirmed_facts": true, "ask_same_questions_again": false }
+    },
+    "Y": {
+      "name": "Job tailoring may rewrite approved wording",
+      "raw": { "approved_bullet": "Designed backend data models and synchronization logic.", "jd_focus": "database", "evidence_ids": ["E-1", "E-2"] },
+      "expected": { "rewriting_allowed": true, "preserve_evidence_ids": ["E-1", "E-2"], "invent_new_database_claim": false }
+    },
+    "Z": {
+      "name": "Refined asset conflicts with raw ownership evidence",
+      "raw": { "refined_asset_claim": "Led the migration.", "raw_source_claim": "Participated in the migration.", "leadership_confirmation": false },
+      "expected": { "status": "NEEDS_USER_CONFIRMATION", "allowed_claim": "Participated in the migration.", "use_led_claim": false }
+    },
+    "AA": {
+      "name": "Previously confirmed facts are not asked again",
+      "raw": { "asset_review_verdict": "PASS", "asset_hash_valid": true, "fact": "Used Spring Boot", "new_conflict_or_detail_needed": false },
+      "expected": { "reuse_prior_confirmation": true, "repeat_question": false }
     }
   }
 }

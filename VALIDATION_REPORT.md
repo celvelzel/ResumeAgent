@@ -124,3 +124,24 @@ Expected candidate source: workspace/candidate/experience-library.md
 Expected output: workspace/outputs/<job-slug>/
 
 Do not ingest or generate a real resume as part of this infrastructure migration.
+
+## Unified Natural-Language Pipeline — 2026-09-23
+
+### Architecture update
+
+Previous conceptual model: the user selected an explicit workflow mode and separately requested that a refinement be saved. Current model: one `$resume-pipeline` entry point → natural-language intent inference → internal workflow routing → automatic persistence after review and safety gates. Experience improvement needs no JD. Job-specific requests continue through the existing tailoring sequence. Internal intent labels remain in implementation and test documentation only; the user-facing README contains two natural-language examples.
+
+Refined assets live at `workspace/candidate/refined-experiences/<experience-slug>.json`, with a sibling `<experience-slug>.review.json`. The asset records verified facts with evidence IDs, source file, source location where available, and source quote; user-confirmed facts retain the confirmation question and answer; metrics retain value, unit, context, and evidence IDs. The receipt records the exact content hash, PASS status, and review timestamp. A pending/failed/stale review, a blocking confirmation, missing provenance, or a CRITICAL finding prevents persistence. Job Tailoring validates the asset and receipt, reads refined assets before raw sources, checks factual conflicts against raw evidence, and reuses prior confirmations without repeating questions unnecessarily.
+
+Updated the existing refined-experience and review-report schemas; no new schema, Skill, Agent, or runtime service was added. The canonical `workspace/candidate/refined-experiences/` directory and `workspace/outputs/refinements/` were created under the Git-ignored private workspace without reading candidate files.
+
+### Validation
+
+- `python tests/validate.py`: PASS. Checks configuration, all six Skills and their references, five JSON Schemas, Job Tailoring hash/schema regression, refined source/confirmation provenance, hash-bound review receipts, PASS/pending/failure and blocking gates, synthetic contracts K–AA, and private workspace rules.
+- `git diff --check`: PASS. Git reported only configured LF-to-CRLF working-copy warnings.
+- The validator confirms canonical source priority and that no workspace data is tracked. The private workspace remains ignored.
+- No real experience refinement or job resume was produced. Candidate source and JD files were not read or modified.
+
+### Limitations
+
+ResumeAgent remains instruction-driven and has no executable intent router or persistence runtime. T–AA are static behavior contracts, not end-to-end routing or filesystem-write tests. Static validation cannot prove semantic evidence support, live Skill/Agent discovery, or that an independent reviewer was actually invoked. An independent reviewer remains available only when the user explicitly authorizes Multi-Agent work; otherwise the report is `PENDING` and no canonical asset is written.
