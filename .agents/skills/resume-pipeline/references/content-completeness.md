@@ -1,0 +1,13 @@
+# Content completeness
+
+JD tailoring chooses emphasis, not the complete set of allowed facts. Keep a full evidence-catalog and separate requirement map. Classify selected experience facts as job emphasis, necessary narrative context, or optional detail. Context and verification can be valuable without matching keywords. Classification never changes support status or expands ownership.
+
+Before writing inspect purpose/scenario, personal role, action/object, implementation method, delivery/verification/result. Omit unknown or inapplicable elements; do not force every bullet into STAR. First recover confirmed details from reviewed assets and canonical raw sources, then ask a small main-thread batch for material unknowns. Numbers are optional; supported tests, delivered functionality and validation supply substance.
+
+Primary projects usually need 2–4 distinct bullets, secondary experiences 1–2. These are hints. Chinese 45–95 non-space characters or English 18–38 words are soft diagnostics; inspect actual rendered lines. Short complete sentences stay short. Long sentences with multiple themes may need splitting. Never add metrics, generic adjectives or unrelated facts to meet a budget.
+
+Write quality-plan.json against the exact draft hash and quality-plan schema. Each projects/experience entry records priority, available narrative element IDs and important_evidence_ids. Each bullet records evidence supporting its action/object/method/result/verification. Entry inventory may include relevant verified facts not rendered; bullet annotations must cite its own attached evidence. An existing ID alone does not prove an element appears in the text.
+
+Run scripts.content_quality to write content-quality-report.json. Unknown IDs, unsupported facts and stale annotations fail validation. Important omitted facts, incomplete narrative, duplicate text and counts/lengths are hints for source inspection. NEEDS_ASSESSMENT requires main-thread annotations; ANNOTATED proves coverage, not semantic quality. Record the disposition of material warnings before independent review. No automatic rewrite occurs.
+
+Research sources: [Ryan Parman's authored resume](https://github.com/skyzyx/resume), [Ross Angle's authored resume](https://www.rocketnia.com/resume/), [Nowcoder experience advice](https://blog.nowcoder.net/n/d34684f5487240d0b9b4cd2590f73d21), and [Harvard resume guidance](https://careerservices.fas.harvard.edu/channels/create-a-resume-cv-or-cover-letter/). Read on 2026-10-02; real author resumes are distinguished from teaching examples. These inform structure, never candidate facts. Size/count hints are project design choices, not proven recruitment thresholds.

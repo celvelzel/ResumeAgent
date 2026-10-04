@@ -1,0 +1,9 @@
+{
+  "draft_id": "synthetic-en",
+  "draft_content_sha256": "9c7872c72b9a9b5a65e8ab38ef950577ffd521c7f1f699918fbf616910e7eed1",
+  "verdict": "PENDING",
+  "findings": [],
+  "schema_version": 2,
+  "mode": "JOB_TAILORING",
+  "evidence_catalog_sha256": "59616d0e619d371e97d4750e625b0490895f5d127d809c2c16581ab90098d879"
+}

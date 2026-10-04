@@ -1,6 +1,5 @@
 """Static validation; behavioral fixtures are contract smoke cases, not model proof."""
 from __future__ import annotations
-import hashlib
 import json
 import re
 import subprocess
@@ -12,34 +11,23 @@ import jsonschema
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from scripts.artifact_utils import canonical_hash, validate_job, validate_refinement
 ROLES = ("jd_researcher", "evidence_mapper", "resume_reviewer")
-SKILLS = ("resume-pipeline", "resume-tailoring", "resume-bullet-writer", "resume-quantifier", "tech-resume-optimizer", "resume-ats-optimizer")
-SCHEMAS = ("jd-analysis", "evidence-map", "resume-draft", "review-report", "refined-experience")
+SKILLS = ("resume-pipeline", "resume-tailoring", "resume-bullet-writer", "resume-quantifier", "tech-resume-optimizer", "resume-ats-optimizer", "resume-layout")
+SCHEMAS = ("jd-analysis", "evidence-map", "resume-draft", "review-report", "refined-experience", "evidence-catalog", "quality-plan")
 
 def require(value, message):
     if not value: raise AssertionError(message)
 def load(path): return json.loads(path.read_text(encoding="utf-8"))
-def canonical_hash(value):
-    body = {k: v for k, v in value.items() if k != "content_sha256"}
-    serialized = json.dumps(body, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
 def valid_review_timestamp(value):
     if not isinstance(value, str): return False
     try: parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError: return False
     return parsed.tzinfo is not None and parsed.utcoffset() is not None
 def review_matches_draft(draft, review, evidence_map):
-    evidence_by_id = {
-        item["id"]: mapping["status"]
-        for mapping in evidence_map.get("mappings", [])
-        for item in mapping.get("evidence", [])
-    }
-    permitted = {"DIRECT", "TRANSFERABLE"}
-    return (draft.get("content_sha256") == canonical_hash(draft)
-            and review.get("draft_id") == draft.get("draft_id")
-            and review.get("draft_content_sha256") == draft.get("content_sha256")
-            and all(claim.get("evidence_ids") and all(evidence_by_id.get(eid) in permitted for eid in claim["evidence_ids"])
-                    for claim in draft.get("claims", [])))
+    return validate_job(draft, evidence_map=evidence_map, review=review, require_pass=True)["can_finalize"]
+
 def refinement_claim_ids(refinement):
     ids = list(refinement.get("identity_evidence_ids", []))
     summary = refinement.get("summary")
@@ -50,33 +38,10 @@ def refinement_claim_ids(refinement):
     for metric in refinement.get("metrics", []): ids.extend(metric.get("evidence_ids", []))
     return ids
 def review_matches_refinement(refinement, review, evidence_status):
-    confirmed_facts = refinement.get("confirmed_facts", [])
-    confirmed_ids = {fact["id"] for fact in confirmed_facts}
-    source_ids = set(refinement.get("source_evidence_ids", []))
-    source_facts = refinement.get("source_evidence", [])
-    source_by_id = {fact["id"]: fact for fact in source_facts}
-    available_ids = source_ids | confirmed_ids
-    claim_ids = refinement_claim_ids(refinement)
-    has_provenance = (source_ids == set(source_by_id) and len(source_by_id) == len(source_facts)
-                      and len(confirmed_ids) == len(confirmed_facts)
-                      and all(item.get("status") == "VERIFIED" and item.get("source_file")
-                              and item.get("quote") and "source_location" in item for item in source_by_id.values())
-                      and all(fact.get("confirmation_status") == "CONFIRMED"
-                              and fact.get("provenance", {}).get("question")
-                              and fact.get("provenance", {}).get("answer")
-                              for fact in refinement.get("confirmed_facts", [])))
-    no_blocking_confirmation = not any(item.get("blocking") for item in refinement.get("unresolved_items", []))
-    return (refinement.get("content_sha256") == canonical_hash(refinement)
-            and review.get("mode") == "EXPERIENCE_REFINEMENT"
-            and review.get("experience_id") == refinement.get("experience_id")
-            and review.get("experience_content_sha256") == refinement.get("content_sha256")
-            and review.get("jd_coverage") == "N/A"
-            and valid_review_timestamp(review.get("reviewed_at"))
-            and review.get("verdict") == "PASS"
-            and not any(finding.get("severity") == "CRITICAL" for finding in review.get("findings", []))
-            and no_blocking_confirmation
-            and has_provenance
-            and all(eid in available_ids and evidence_status.get(eid) == "VERIFIED" for eid in claim_ids))
+    ids = refinement_claim_ids(refinement)
+    return (validate_refinement(refinement, review, require_pass=True)["can_finalize"]
+            and all(evidence_status.get(eid) == "VERIFIED" for eid in ids))
+
 def must_fail(instance, schema, label, format_checker=None):
     try: jsonschema.validate(instance, schema, format_checker=format_checker)
     except jsonschema.ValidationError: return
@@ -220,17 +185,7 @@ def fixtures_check():
 def workspace_check():
     ignore_file = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     require("/workspace/" in ignore_file, "root private workspace ignore rule")
-    for path in (
-        "workspace/candidate/refined-experiences",
-        "workspace/candidate/resumes",
-        "workspace/candidate/projects",
-        "workspace/candidate/other",
-        "workspace/jobs/input",
-        "workspace/outputs",
-        "workspace/outputs/refinements",
-    ):
-        require((ROOT / path).is_dir(), f"private workspace structure: {path}")
-
+    # A fresh checkout need not contain private runtime directories.
     examples = (
         "workspace.example/README.md",
         "workspace.example/candidate/experience-library.example.md",

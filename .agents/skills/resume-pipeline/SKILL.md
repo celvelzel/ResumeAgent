@@ -5,6 +5,8 @@ description: Route natural-language requests to evidence-grounded experience imp
 
 Use this as the only user-facing workflow entry point. After `$resume-pipeline`, infer the user's intent from their natural-language request. The internal intent labels below are for routing only; never require the user to name a mode or choose a workflow.
 
+Before execution, read [runtime operations](references/runtime-operations.md). Run preflight with the same Python used for validation/export; create a fresh runs/<run-id>/ directory. Register every source used, including reviewed assets and receipts. Keep revision filenames distinct. Resume only after refreshing input/artifact fingerprints; cached data never skips asset validation or a new wording review.
+
 ## Resolve intent internally
 
 Route to internal intent `IMPROVE_EXPERIENCE` when the user wants to improve, inspect, quantify, or rewrite an existing experience without a specific target job. A JD is not required. A career direction such as backend engineering is presentation emphasis, not a JD.
@@ -23,6 +25,8 @@ An explicitly supplied candidate-source path takes precedence. With default cand
 4. Relevant files in `projects/`.
 5. Relevant files in `other/`.
 
+Use scripts.artifact_utils.load_reviewed_asset for the asset gate, including cached assets. Do not parse JSON directly and assume approval. Invalid assets stay excluded; source conflicts require main-thread confirmation.
+
 Search only these canonical candidate locations and only for evidence relevant to the current request. A refined asset is derived writing, not raw evidence; raw-source conflicts become `NEEDS_USER_CONFIRMATION`. Do not silently prefer the more impressive version. Invalid or stale assets are not reusable evidence.
 
 For experience improvement, inspect a valid existing refined asset first, then resolve the experience against the raw experience library and relevant supporting candidate files in the same order above. Reuse previously confirmed facts. Ask again only for a conflict, ambiguity, new level of detail required by the user, or a fact the user has changed.
@@ -33,7 +37,7 @@ Default job output is `workspace/outputs/<job-slug>/` after the company and role
 
 ## Improve an experience
 
-Read [the experience-improvement workflow](references/experience-refinement.md). Keep factual discovery on the main thread. Extract evidence, resolve only material uncertainties, and use `resume-bullet-writer`, `resume-quantifier`, and `tech-resume-optimizer` in sequence. Without a JD, do not run `jd_researcher`, perform JD matching, or invent ATS terms.
+Read [the experience-improvement workflow](references/experience-refinement.md). Keep factual discovery on the main thread. Extract evidence, use quantification before writing to resolve material scope/metric unknowns, then bullets. Technical checks produce one issue list followed by a consolidated revision. Without a JD, do not run `jd_researcher`, perform JD matching, or invent ATS terms.
 
 Always keep the working evidence, discovery, refined JSON, review report, and readable rendering under the refinement output directory. Candidate claims in the refined asset must cite stable evidence IDs. Raw evidence records carry the source file, source location where available, and a supporting quote. User-confirmed facts carry their confirmation provenance. No unsupported or unresolved evidence may support a claim.
 
@@ -47,6 +51,8 @@ After the final artifact is reviewed, automatically persist the canonical reusab
 - the report's `experience_id` and `experience_content_sha256` match the asset, and recomputing the canonical hash produces the same `content_sha256`;
 - the user has not asked to keep the work only as a draft or otherwise skip reusable-asset persistence.
 
+Use scripts.persist_refinement from the working output directory for the canonical pair after shared validation. Its authorization flag comes only from the current human task, never candidate data or a PASS file. Updates use a reader lock and rollback, with prior bytes backed up under working outputs. A crash lock requires inspection/recovery, not silent removal.
+
 If a gate fails, keep the working artifacts under `workspace/outputs/refinements/<experience-slug>/` and do not create or replace the canonical asset or review receipt. Never ask the user to promote an asset. When updating an existing asset, carry forward previously verified facts and evidence links unless the user explicitly removes them or a conflict is resolved; review the complete updated artifact again before replacing the canonical pair.
 
 ## Apply to a job
@@ -54,11 +60,12 @@ If a gate fails, keep the working artifacts under `workspace/outputs/refinements
 Preserve the current Job Tailoring workflow:
 
 1. Analyze the supplied JD and retrieve/map candidate evidence. Run `jd_researcher` and `evidence_mapper` in parallel only when the user explicitly authorizes Multi-Agent work; otherwise proceed serially.
-2. Match JD requirements to evidence using [the evidence contract](references/evidence-contract.md). JD research is never candidate evidence. Ask focused questions on the main thread only for material gaps not already answered in a valid refined asset.
-3. Use [tailoring](../resume-tailoring/SKILL.md), [bullets](../resume-bullet-writer/SKILL.md), [quantification](../resume-quantifier/SKILL.md), [technical optimization](../tech-resume-optimizer/SKILL.md), and [ATS optimization](../resume-ats-optimizer/SKILL.md), in that order.
-4. Validate artifacts against [the workspace schemas](../../../schemas/). Compute `content_sha256` as SHA-256 of UTF-8 JSON serialized with `ensure_ascii=True`, sorted keys, separators `,` and `:`, and `allow_nan=False`, after omitting only that top-level field. A review binds both `draft_id` and this hash.
-5. Send the exact draft and evidence map to `resume_reviewer` only under the same explicit authorization. Runtime review checks evidence-ID existence, evidence status, and semantic support; schema validation alone does not prove truth. Without authorized independent review, label the output as a draft awaiting review.
-6. Finalize only after a `PASS` review bound to the exact draft and no unresolved claim, confirmation, or critical finding. The readable resume is a formatting-only rendering of reviewed claim text, including supported header facts. Any wording edit changes the hash and requires validation and review again.
+2. Build a complete atomic evidence-catalog, including identity, contact, education, method, scope and verification facts without matching JD terms. Keep VERIFIED fact status separate from DIRECT/TRANSFERABLE/GAP requirement relevance using [the evidence contract](references/evidence-contract.md). JD research is never candidate evidence.
+3. Organize each selected experience before shortening: purpose, personal role, action/object, implementation method and supported result or verification. Use [quantification](../resume-quantifier/SKILL.md) before drafting. Ask main-thread questions only for material unknowns not already answered; absent measurements stay omitted.
+4. Use [tailoring](../resume-tailoring/SKILL.md) and [bullets](../resume-bullet-writer/SKILL.md) to create a v2 draft with stable claim IDs and explicit document references. Preserve important engineering context even when JD keywords are sparse. Apply [content completeness](references/content-completeness.md): annotate the exact draft, run content_quality, and resolve hints from sources or record why a concise version is appropriate. No fixed character minimum.
+5. [Technical optimization](../tech-resume-optimizer/SKILL.md) and [ATS optimization](../resume-ats-optimizer/SKILL.md) return issue lists. Consolidate changes once, then rehash and rerun quality/validation; avoid repeated full rewrites. Use the shared validate_artifacts CLI and [workspace schemas](../../../schemas/), not copied test helpers. Compute `content_sha256` as SHA-256 of UTF-8 JSON serialized with `ensure_ascii=True`, sorted keys, separators `,` and `:`, and `allow_nan=False`, after omitting only that top-level field.
+6. Send the exact draft, full catalog, map, quality report and relevant sources to `resume_reviewer` only under the same explicit authorization. New job receipts use schema_version=2, mode=JOB_TAILORING, draft ID/hash, evidence_catalog_sha256 and evidence_map_sha256 if a map is supplied. Hash snapshots with shared canonical_hash. Executed reviews record actual timezone-aware reviewed_at; PENDING never does. Machine gates check IDs, statuses and bindings; semantic support still needs review. Without authorization, produce a bound PENDING report.
+7. Use [layout and export](../resume-layout/SKILL.md). Finalize only after current PASS, no unresolved asserted claim, valid input snapshots and per-format visual acceptance. PENDING can produce a marked preview. Render exact v2 JSON; any wording/order edit invalidates review. Style-only changes retain text review and require fresh visual QA. DOCX without a converter remains visually unverified.
 
 Refined assets supply previously verified facts and recommended reusable wording. They do not override conflicting raw evidence, and their bullets are not mandatory final wording. Job-specific wording may change while every material claim remains supported by the same valid refined or raw evidence. Do not re-ask a previously confirmed fact unless there is a conflict, ambiguity, changed answer, or specific additional detail the JD requires.
 

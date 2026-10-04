@@ -16,13 +16,15 @@ If the intended experience is ambiguous, ask which one. Otherwise ask only quest
 
 Do not run `jd_researcher`, create employer requirements, perform JD evidence matching, calculate job-fit scores, or invent ATS keyword coverage. `resume-ats-optimizer` is not used unless a generic parser-formatting check is useful without target terms.
 
-Normally use `resume-bullet-writer`, `resume-quantifier` for metric discovery and validation, and `tech-resume-optimizer`, in that order. Use `resume-tailoring` only to select or organize multiple experiences generically, without JD-matching rules. A bullet may remain unquantified. Preserve the difference between owning, leading, contributing, and participating. Name a technology only when the candidate evidence supports actual use and context.
+Use `resume-quantifier` for discovery before writing, then `resume-bullet-writer` and `tech-resume-optimizer`. Organize purpose, personal role, action/object, method and supported validation first. Short complete bullets stay concise; rich evidence must not collapse into tool labels. Combine technical/content findings in one revision. Use `resume-tailoring` only for generic organization without JD matching. Metrics stay optional, participation never becomes leadership, and technologies need source usage context.
 
 With explicit Multi-Agent authorization for this task, `evidence_mapper` may extract the evidence inventory and `resume_reviewer` may independently review the exact final artifact. Never call `jd_researcher`. Without authorization, work serially and label independent review as pending; do not claim an independent approval.
 
 ## Working artifacts and canonical reuse
 
 Keep the source library and all raw candidate material read-only. Write the following working/audit artifacts under `workspace/outputs/refinements/<experience-slug>/` or the user's explicit output path:
+
+Use a fresh runs/<run-id>/ subdirectory and [runtime operations](runtime-operations.md); preserve revisions and refresh input snapshots before reuse/resume. Validate assets with the shared loader and working drafts with validate_artifacts refinement. Main-thread [completeness checks](content-completeness.md) inspect important source omissions and narrative detail before review, without inventing JD requirements.
 
 - `source-evidence.json`: identity and relevant source paths; atomic facts with stable IDs, evidence status, category, source file, source location where available, exact quote or user-confirmation provenance; grouped facts, technologies, responsibilities, ownership, outcomes, metrics, uncertainties, discovery opportunities, and confirmation status. Every grouped claim points to fact IDs.
 - `discovery.md`: only material user-confirmed additions, with question, answer, confirmed scope, and what remains unknown. State plainly when none were needed.
@@ -37,3 +39,5 @@ Use the existing canonical hash procedure: SHA-256 of UTF-8 JSON serialized with
 When the exact artifact has a PASS review, its hash is valid, all required, blocking user confirmations are resolved, and the user has not asked to keep it as a draft, automatically persist that unchanged reviewed JSON to `workspace/candidate/refined-experiences/<experience-slug>.json`. Persist the matching report as `workspace/candidate/refined-experiences/<experience-slug>.review.json`; its experience ID and content hash must exactly match the JSON. The asset and report together preserve review status, timestamp, and hash binding. A PASS is invalid if any finding is CRITICAL. Nonblocking open items may remain only when omitted from every claim. If any gate fails, keep all work in the refinement output directory and do not create or replace either canonical file. No user promotion request is needed.
 
 When updating an existing asset, retain previously verified facts and their evidence links unless contradicted or explicitly removed. Conflicts require user confirmation. Re-review the complete updated artifact before replacing the canonical JSON and review receipt.
+
+Use scripts.persist_refinement with explicit current-task authorization only after all gates pass. The tool preserves exact input bytes, locks readers, backs up replaced bytes under working outputs and rolls back normal write errors. A crash lock blocks reuse pending recovery. Never write backup source material or working drafts into candidate folders.

@@ -89,22 +89,37 @@ Job Tailoring 产物保存在 `workspace/outputs/<job-slug>/`，包括证据映�
 
 ResumeAgent 是一组项目级 Codex 配置、Skills、只读 Agent 角色和 JSON Schema，不是独立运行的简历生成应用。
 
-- 六个 Skills：`resume-pipeline`、`resume-tailoring`、`resume-bullet-writer`、`resume-quantifier`、`tech-resume-optimizer`、`resume-ats-optimizer`。
+- 七个 Skills：`resume-pipeline`、`resume-tailoring`、`resume-bullet-writer`、`resume-quantifier`、`tech-resume-optimizer`、`resume-ats-optimizer`、`resume-layout`，layout 由 pipeline 内部调用。
 - 三个只读 Agent：`jd_researcher`、`evidence_mapper`、`resume_reviewer`。角色不会继续委派任务。
-- 五个 Schema 描述 JD 分析、证据映射、简历草稿、审查报告和 refined experience。
+- 七个 Schema 描述 JD 分析、原子事实目录、岗位映射、结构化草稿、审查报告、refined experience 和内容质量注释。
 - Job Tailoring 状态为 `DIRECT`、`TRANSFERABLE`、`GAP`、`NEEDS_USER_CONFIRMATION`；经历整理使用独立的 `VERIFIED`、`NOT_SUPPORTED`、`NEEDS_USER_CONFIRMATION` 状态。
 - 每份简历草稿和 refined experience 都以 SHA-256 内容哈希绑定对应审查结果。改动内容后，旧审查不再有效。
 
 ## 环境与校验
 
-项目支持 Codex CLI 或桌面版的项目级 `.agents/skills` 与 `.codex/config.toml`。静态校验需要 Python 3.11+、`jsonschema` 和 `PyYAML`：
+项目支持 Codex CLI 或桌面版的项目级 `.agents/skills` 与 `.codex/config.toml`。工具需要 Python 3.11+，使用同一虚拟环境安装锁定依赖：
 
 ```text
-python -m pip install jsonschema PyYAML
-python tests/validate.py
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m scripts.preflight --text "简历 Resume"
+.\.venv\Scripts\python.exe tests/validate.py
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
 ```
 
 静态校验检查角色注册、Skill 元数据及链接、Schema、合成证据策略案例、哈希绑定和私有工作区规则。它不证明模型判断正确，也不代替在实际 Codex 任务中确认 Skill 发现、Agent 调用和独立审查。详见 [测试说明](tests/README.md) 与 [验证报告](VALIDATION_REPORT.md)。
+
+## 内容与排版工具
+
+每次任务创建 runs/<run-id>/ 子目录，保留输入指纹与各版产物。源文件、正文或事实目录变化会使相关阶段失效；仅换样式保留有效文字审查并重做视觉验收。缓存不能跳过资产验证、来源冲突检查或新文字审核。
+
+岗位定制保留入选经历的用途、个人参与范围、实现方法和验证细节。JD 调整重点；字数只作软提示，短而完整的 bullet 可以保留。指标发现提前，技术与 ATS 检查形成问题清单后统一修订。公开简历参考及边界见 [内容完整性规则](.agents/skills/resume-pipeline/references/content-completeness.md)。
+
+公共工具提供严格 JSON、Schema/引用/快照审查校验、内容质量提示、运行记录与缓存失效、事务保存及 PDF/DOCX 导出。它们不替代模型对语义事实的判断或独立审查授权。新 v2 草稿按 claim ID 排版；旧 v1 继续可校验，升级后需要新审查。
+
+默认中文模板 [cn-tech-clean](templates/cn-tech-clean.json) 和英文模板 [en-classic](templates/en-classic.json) 使用 A4 单栏、10.5/11pt 正文与独立日期对齐。检测字体是否覆盖所有字符，中文字体不足可用 --font 指定。样式不改变文字 hash；文字或顺序改动后须重新审查。
+
+导出前需要当前 PASS；待审任务使用 --preview，显示醒目的预览标记。导出包含 PDF、可编辑 DOCX、可用时的 PNG 和 presentation-report.json。报告分别记录文字/边界检查与各格式视觉状态，自动检查成功不等于交付验收。没有 DOCX 转换器时其页面保持 UNVERIFIED。参见 [运行与续跑](.agents/skills/resume-pipeline/references/runtime-operations.md) 和 [layout Skill](.agents/skills/resume-layout/SKILL.md)。
 
 ## 上游来源与许可证
 

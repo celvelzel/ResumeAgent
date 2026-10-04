@@ -1,8 +1,8 @@
 # Validation
 
-Requires Python 3.11+ with `jsonschema` and `PyYAML`. Install prerequisites when needed with `python -m pip install jsonschema PyYAML`, then run `python tests/validate.py`.
+Use Python 3.11+ with requirements.txt in one runtime. Run python tests/validate.py for static contracts and python -m unittest discover -s tests -p "test_*.py" for executable synthetic regression tests.
 
-The static validator checks role and Skill counts, references, schemas, truthfulness fixtures, content-hash invalidation, and the private workspace design. It verifies the private directory structure without reading any private workspace file. Git checks confirm that `/workspace/` is ignored, `workspace.example/` is not ignored, and no private workspace file is tracked.
+The static validator checks role/Skill registration, references, schemas, truthfulness fixtures, hash invalidation and workspace privacy. It does not require private directories in a fresh checkout and does not read private files. Git checks confirm workspace is ignored, synthetic examples are trackable and no private file is tracked.
 
 ## Workspace behavior cases
 
@@ -32,3 +32,11 @@ F–J are documented behavior contracts for the instruction-driven workflow, not
 - Y and Z: tailoring may rephrase approved wording while preserving evidence, and raw-source conflicts prevent inflated ownership claims.
 
 The validator exercises the refined-experience schema, source provenance, confirmation provenance, evidence references and statuses, review binding, persistence gates, and hash invalidation on synthetic data. These remain instruction-level behavior contracts rather than end-to-end routing tests; this repository has no workflow runtime, and static checks cannot prove model behavior or actual independent review.
+
+## Executable tools added 2026-10-02
+
+- test_artifacts.py: strict JSON, recursive evidence/metric references, duplicate IDs, v1 compatibility, catalog/map snapshots, PENDING/FAIL/BLOCKED/CRITICAL, stale/mixed receipts and finding attachment.
+- test_rendering.py: real PDF/DOCX exports in temporary directories, complete ordered claims, add/remove/reorder and >22 claims, readable sizes, glyph selection, escaped/multiline/unbroken text, multipage and heading/title pagination, style-only changes and overwrite/finalization rejection.
+- test_workflow.py: annotated completeness without forced word counts or metrics, omitted important facts, duplicate bullets, unique runs and stage order, input/artifact/cache/receipt invalidation, protected paths and Windows junctions, reviewed-pair exact bytes/backups/locks/error rollback/fsync cleanup.
+
+All inputs are synthetic. PDF text/geometry assertions are executable checks, not visual proof. DOCX checks verify text/OOXML formatting; they do not substitute for independent DOCX page rendering. Additional forward trials of Skill instructions test model behavior in bounded context, not fresh-session Skill discovery or installed role dispatch.

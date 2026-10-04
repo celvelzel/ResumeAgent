@@ -1,0 +1,31 @@
+# Runtime operations
+
+Python tools validate, render and record runs. They do not choose candidate facts, route user intent or grant independent review. Use one Python 3.11+ runtime with requirements.txt. Run preflight early using representative Chinese text for a Chinese task. Missing packages/fonts block exports. Poppler supplies PDF PNGs; DOCX visual acceptance needs an appropriate explicitly configured converter. Never silently switch interpreters.
+
+~~~powershell
+.\.venv\Scripts\python.exe -m scripts.preflight --text "简历 Resume"
+.\.venv\Scripts\python.exe -m scripts.run_state start --output-root workspace/outputs/example-job --input workspace/candidate/experience-library.md --input workspace/jobs/input/example-job.md
+~~~
+
+Use returned run_dir. Refinement output-root is workspace/outputs/refinements/<experience-slug>/. Register every source used: reviewed JSON/receipt, related raw files and confirmations. Read only canonical or explicitly supplied sources; never copy private materials into fixtures.
+
+When focused discovery finds more relevant files, use run_state register --run-dir <run-dir> --input <source-path> (repeat --input for each). Registration preserves existing inputs and invalidates prior stages, so a newly discovered source cannot inherit an old review. Revalidate evidence and complete stages again.
+
+Keep distinct revisions such as resume-draft-r01.json/r02.json. Standard artifacts: evidence-catalog.json, evidence-map.json for jobs, source-evidence.json for refinement, discovery.md, structured draft, quality-plan.json, content-quality-report.json, revision-notes.md, review-report.json and exports/<presentation-id>/. Raw candidates/JDs remain read-only.
+
+Mark evidence, discovery, draft, quality, review, presentation, then optional persist stages. Each needs an artifact inside the run; manifest records byte hashes, measured time and append-only events. A completed review step can be PENDING or FAIL and does not authorize delivery. Document skipped discovery/formatting in audit artifacts.
+
+~~~powershell
+.\.venv\Scripts\python.exe -m scripts.run_state status --run-dir <run-dir> --refresh
+.\.venv\Scripts\python.exe -m scripts.run_state complete --run-dir <run-dir> --stage evidence --artifact <run-dir>/evidence-catalog.json --elapsed-seconds 2.3
+.\.venv\Scripts\python.exe -m scripts.validate_artifacts job --draft <run-dir>/resume-draft-r01.json --catalog <run-dir>/evidence-catalog.json --map <run-dir>/evidence-map.json --review <run-dir>/review-report.json --require-pass
+.\.venv\Scripts\python.exe -m scripts.content_quality --draft <run-dir>/resume-draft-r01.json --catalog <run-dir>/evidence-catalog.json --plan <run-dir>/quality-plan.json --out <run-dir>/content-quality-report.json
+~~~
+
+For refinement use validate_artifacts refinement --asset ... --review ... --require-pass. New wording/order needs new review. Job receipt v2 binds catalog/map snapshots as well as draft. Single-agent work gets PENDING without reviewed_at and only marked previews.
+
+Status compares registered source/completed artifact bytes. Source drift invalidates evidence and later stages; draft/quality/review drift invalidates that stage onward. Presentation-only drift retains text review but needs fresh visual QA. Missing inputs block resume. Complete/revalidate preceding stages before recording later ones.
+
+Optional cache_index/cached_index APIs store indices inside a run, with explicit source/receipt/raw-source dependencies and index hashes. Register every dependency. Unrelated unchanged sources can retain their cache entries. Hits never replace conflict checks, load_reviewed_asset or new text review. Reads/hits/revisions/optional measured token totals are diagnostic; no speed percentage is promised without an end-to-end baseline.
+
+persist_refinement requires current human authorization, full provenance, resolved blocking confirmations and exact PASS. Backups stay under working outputs/persistence-history. Ordinary write exceptions roll back the pair; reader locks prevent reuse during replacement. Termination may leave a lock/temp file: inspect backups and both hashes, recover a consistent pair, then manually remove the lock. Power-loss atomicity is not guaranteed.

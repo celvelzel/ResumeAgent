@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Main-thread content annotations, not semantic proof",
+  "type": "object",
+  "required": ["schema_version", "draft_content_sha256", "entries", "bullets"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "draft_content_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["entry_id", "priority", "elements", "important_evidence_ids"],
+        "properties": {
+          "entry_id": {"type": "string", "minLength": 1},
+          "priority": {"enum": ["primary", "secondary"]},
+          "elements": {"$ref": "#/$defs/elements"},
+          "important_evidence_ids": {"$ref": "#/$defs/ids"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "bullets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim_id", "elements"],
+        "properties": {
+          "claim_id": {"type": "string", "minLength": 1},
+          "elements": {"$ref": "#/$defs/elements"}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "$defs": {
+    "ids": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "elements": {
+      "type": "object",
+      "properties": {
+        "purpose": {"$ref": "#/$defs/ids"},
+        "role": {"$ref": "#/$defs/ids"},
+        "action": {"$ref": "#/$defs/ids"},
+        "object": {"$ref": "#/$defs/ids"},
+        "method": {"$ref": "#/$defs/ids"},
+        "result": {"$ref": "#/$defs/ids"},
+        "verification": {"$ref": "#/$defs/ids"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

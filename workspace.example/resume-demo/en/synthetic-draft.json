@@ -1,0 +1,248 @@
+{
+  "schema_version": 2,
+  "draft_id": "synthetic-en",
+  "claims": [
+    {
+      "id": "CL-1",
+      "text": "Synthetic Example Alex Chen",
+      "evidence_ids": [
+        "E-1"
+      ]
+    },
+    {
+      "id": "CL-2",
+      "text": "Invented material for layout testing only",
+      "evidence_ids": [
+        "E-2"
+      ]
+    },
+    {
+      "id": "CL-3",
+      "text": "example@example.invalid",
+      "evidence_ids": [
+        "E-3"
+      ]
+    },
+    {
+      "id": "CL-4",
+      "text": "https://example.invalid/profile",
+      "evidence_ids": [
+        "E-4"
+      ]
+    },
+    {
+      "id": "CL-5",
+      "text": "Example University Computer Science",
+      "evidence_ids": [
+        "E-5"
+      ]
+    },
+    {
+      "id": "CL-6",
+      "text": "2023 - 2027",
+      "evidence_ids": [
+        "E-6"
+      ]
+    },
+    {
+      "id": "CL-7",
+      "text": "Invented degree information",
+      "evidence_ids": [
+        "E-7"
+      ]
+    },
+    {
+      "id": "CL-8",
+      "text": "Synthetic item 1.1 wrote account registration tests covering success and missing fields, verifying response codes and error messages.",
+      "evidence_ids": [
+        "E-8"
+      ]
+    },
+    {
+      "id": "CL-9",
+      "text": "Synthetic item 1.2 wrote account registration tests covering success and missing fields, verifying response codes and error messages.",
+      "evidence_ids": [
+        "E-9"
+      ]
+    },
+    {
+      "id": "CL-10",
+      "text": "Synthetic item 1.3 wrote account registration tests covering success and missing fields, verifying response codes and error messages.",
+      "evidence_ids": [
+        "E-10"
+      ]
+    },
+    {
+      "id": "CL-11",
+      "text": "Example project 1 API tests",
+      "evidence_ids": [
+        "E-11"
+      ]
+    },
+    {
+      "id": "CL-12",
+      "text": "2026-01",
+      "evidence_ids": [
+        "E-12"
+      ]
+    },
+    {
+      "id": "CL-13",
+      "text": "Implemented repeatable API validation for invented sample product 1.",
+      "evidence_ids": [
+        "E-13"
+      ]
+    },
+    {
+      "id": "CL-14",
+      "text": "Synthetic item 2.1 wrote account registration tests covering success and missing fields, verifying response codes and error messages.",
+      "evidence_ids": [
+        "E-14"
+      ]
+    },
+    {
+      "id": "CL-15",
+      "text": "Synthetic item 2.2 wrote account registration tests covering success and missing fields, verifying response codes and error messages.",
+      "evidence_ids": [
+        "E-15"
+      ]
+    },
+    {
+      "id": "CL-16",
+      "text": "Synthetic item 2.3 wrote account registration tests covering success and missing fields, verifying response codes and error messages.",
+      "evidence_ids": [
+        "E-16"
+      ]
+    },
+    {
+      "id": "CL-17",
+      "text": "Example project 2 API tests",
+      "evidence_ids": [
+        "E-17"
+      ]
+    },
+    {
+      "id": "CL-18",
+      "text": "2026-02",
+      "evidence_ids": [
+        "E-18"
+      ]
+    },
+    {
+      "id": "CL-19",
+      "text": "Implemented repeatable API validation for invented sample product 2.",
+      "evidence_ids": [
+        "E-19"
+      ]
+    },
+    {
+      "id": "CL-20",
+      "text": "Synthetic item 3.1 wrote account registration tests covering success and missing fields, verifying response codes and error messages.",
+      "evidence_ids": [
+        "E-20"
+      ]
+    },
+    {
+      "id": "CL-21",
+      "text": "Synthetic item 3.2 wrote account registration tests covering success and missing fields, verifying response codes and error messages.",
+      "evidence_ids": [
+        "E-21"
+      ]
+    },
+    {
+      "id": "CL-22",
+      "text": "Synthetic item 3.3 wrote account registration tests covering success and missing fields, verifying response codes and error messages.",
+      "evidence_ids": [
+        "E-22"
+      ]
+    },
+    {
+      "id": "CL-23",
+      "text": "Example project 3 API tests",
+      "evidence_ids": [
+        "E-23"
+      ]
+    },
+    {
+      "id": "CL-24",
+      "text": "2026-03",
+      "evidence_ids": [
+        "E-24"
+      ]
+    },
+    {
+      "id": "CL-25",
+      "text": "Implemented repeatable API validation for invented sample product 3.",
+      "evidence_ids": [
+        "E-25"
+      ]
+    }
+  ],
+  "document": {
+    "language": "en",
+    "header": {
+      "name_claim_id": "CL-1",
+      "subtitle_claim_id": "CL-2",
+      "contact_claim_ids": [
+        "CL-3",
+        "CL-4"
+      ]
+    },
+    "sections": [
+      {
+        "id": "education",
+        "kind": "education",
+        "entries": [
+          {
+            "id": "education-example",
+            "title_claim_id": "CL-5",
+            "date_claim_id": "CL-6",
+            "detail_claim_ids": [
+              "CL-7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "projects",
+        "kind": "projects",
+        "entries": [
+          {
+            "id": "project-1",
+            "title_claim_id": "CL-11",
+            "date_claim_id": "CL-12",
+            "context_claim_id": "CL-13",
+            "bullet_claim_ids": [
+              "CL-8",
+              "CL-9",
+              "CL-10"
+            ]
+          },
+          {
+            "id": "project-2",
+            "title_claim_id": "CL-17",
+            "date_claim_id": "CL-18",
+            "context_claim_id": "CL-19",
+            "bullet_claim_ids": [
+              "CL-14",
+              "CL-15",
+              "CL-16"
+            ]
+          },
+          {
+            "id": "project-3",
+            "title_claim_id": "CL-23",
+            "date_claim_id": "CL-24",
+            "context_claim_id": "CL-25",
+            "bullet_claim_ids": [
+              "CL-20",
+              "CL-21",
+              "CL-22"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "content_sha256": "9c7872c72b9a9b5a65e8ab38ef950577ffd521c7f1f699918fbf616910e7eed1"
+}

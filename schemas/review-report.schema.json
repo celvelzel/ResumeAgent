@@ -2,25 +2,80 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Independent review report",
   "type": "object",
-  "required": ["verdict", "findings"],
+  "required": [
+    "verdict",
+    "findings"
+  ],
   "properties": {
-    "mode": { "enum": ["JOB_TAILORING", "EXPERIENCE_REFINEMENT"] },
-    "draft_id": { "type": "string", "minLength": 1 },
-    "draft_content_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
-    "experience_id": { "type": "string", "minLength": 1 },
-    "experience_content_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
-    "reviewed_at": { "type": "string", "format": "date-time" },
-    "jd_coverage": { "const": "N/A" },
-    "verdict": { "enum": ["PASS", "BLOCKED", "FAIL", "PENDING"] },
+    "evidence_catalog_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "evidence_map_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "mode": {
+      "enum": [
+        "JOB_TAILORING",
+        "EXPERIENCE_REFINEMENT"
+      ]
+    },
+    "draft_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "draft_content_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "experience_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "experience_content_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "jd_coverage": {
+      "const": "N/A"
+    },
+    "verdict": {
+      "enum": [
+        "PASS",
+        "BLOCKED",
+        "FAIL",
+        "PENDING"
+      ]
+    },
     "findings": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["severity", "message"],
+        "required": [
+          "severity",
+          "message"
+        ],
         "properties": {
-          "severity": { "enum": ["CRITICAL", "MAJOR", "MINOR"] },
-          "message": { "type": "string", "minLength": 1 },
-          "claim_index": { "type": "integer", "minimum": 0 },
+          "severity": {
+            "enum": [
+              "CRITICAL",
+              "MAJOR",
+              "MINOR"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1
+          },
+          "claim_index": {
+            "type": "integer",
+            "minimum": 0
+          },
           "category": {
             "enum": [
               "unsupported_claim",
@@ -33,53 +88,150 @@
               "buzzwords",
               "weak_engineering_specificity"
             ]
+          },
+          "claim_id": {
+            "type": "string",
+            "minLength": 1
           }
         },
         "additionalProperties": false
       }
+    },
+    "schema_version": {
+      "enum": [
+        1,
+        2
+      ]
     }
   },
   "oneOf": [
     {
-      "required": ["draft_id", "draft_content_sha256"],
+      "required": [
+        "draft_id",
+        "draft_content_sha256"
+      ],
       "not": {
-        "properties": { "mode": { "const": "EXPERIENCE_REFINEMENT" } },
-        "required": ["mode"]
+        "anyOf": [
+          {
+            "required": [
+              "experience_id"
+            ]
+          },
+          {
+            "required": [
+              "experience_content_sha256"
+            ]
+          },
+          {
+            "required": [
+              "jd_coverage"
+            ]
+          }
+        ]
+      },
+      "properties": {
+        "mode": {
+          "const": "JOB_TAILORING"
+        }
       }
     },
     {
-      "required": ["mode", "experience_id", "experience_content_sha256", "jd_coverage"],
+      "required": [
+        "mode",
+        "experience_id",
+        "experience_content_sha256",
+        "jd_coverage"
+      ],
       "properties": {
-        "mode": { "const": "EXPERIENCE_REFINEMENT" },
-        "jd_coverage": { "const": "N/A" }
+        "mode": {
+          "const": "EXPERIENCE_REFINEMENT"
+        },
+        "jd_coverage": {
+          "const": "N/A"
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "draft_id"
+            ]
+          },
+          {
+            "required": [
+              "draft_content_sha256"
+            ]
+          }
+        ]
       }
     }
   ],
   "allOf": [
     {
       "if": {
+        "required": ["schema_version", "verdict"],
         "properties": {
-          "verdict": { "const": "PASS" },
-          "mode": { "const": "EXPERIENCE_REFINEMENT" }
+          "schema_version": {"const": 2},
+          "verdict": {"enum": ["PASS", "FAIL", "BLOCKED"]}
+        }
+      },
+      "then": {"required": ["reviewed_at"]}
+    },
+    {
+      "if": {
+        "required": ["schema_version", "mode"],
+        "properties": {
+          "schema_version": {"const": 2},
+          "mode": {"const": "JOB_TAILORING"}
+        }
+      },
+      "then": {"required": ["evidence_catalog_sha256"]}
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "PASS"
+          },
+          "mode": {
+            "const": "EXPERIENCE_REFINEMENT"
+          }
         },
-        "required": ["verdict", "mode"]
+        "required": [
+          "verdict",
+          "mode"
+        ]
       },
       "then": {
-        "required": ["reviewed_at"]
+        "required": [
+          "reviewed_at"
+        ]
       }
     },
     {
       "if": {
-        "properties": { "verdict": { "const": "PASS" } },
-        "required": ["verdict"]
+        "properties": {
+          "verdict": {
+            "const": "PASS"
+          }
+        },
+        "required": [
+          "verdict"
+        ]
       },
       "then": {
         "properties": {
           "findings": {
             "not": {
               "contains": {
-                "properties": { "severity": { "const": "CRITICAL" } },
-                "required": ["severity"]
+                "properties": {
+                  "severity": {
+                    "const": "CRITICAL"
+                  }
+                },
+                "required": [
+                  "severity"
+                ]
               }
             }
           }
@@ -88,12 +240,59 @@
     },
     {
       "if": {
-        "properties": { "verdict": { "const": "PENDING" } },
-        "required": ["verdict"]
+        "required": [
+          "verdict"
+        ],
+        "properties": {
+          "verdict": {
+            "const": "PENDING"
+          }
+        }
       },
       "then": {
-        "properties": { "mode": { "const": "EXPERIENCE_REFINEMENT" } },
-        "required": ["mode"]
+        "not": {
+          "required": [
+            "reviewed_at"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "schema_version",
+          "verdict"
+        ],
+        "properties": {
+          "schema_version": {
+            "const": 2
+          },
+          "verdict": {
+            "const": "PASS"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "reviewed_at"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "schema_version"
+        ],
+        "properties": {
+          "schema_version": {
+            "const": 2
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "mode"
+        ]
       }
     }
   ],

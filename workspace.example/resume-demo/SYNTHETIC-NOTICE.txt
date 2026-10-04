@@ -1,0 +1,1 @@
+All candidate facts and provenance here are invented template test inputs. Public receipts are PENDING and do not claim independent review. No real candidate materials are included. Tests create separate synthetic PASS receipts only as fixtures.

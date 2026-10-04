@@ -1,0 +1,8 @@
+{
+  "id": "cn-tech-clean", "version": 1, "language": "zh-CN",
+  "page": "A4", "margin_mm": 15, "body_pt": 10.5, "line_spacing": 1.23,
+  "name_pt": 21, "section_pt": 12, "text_color": "#222222",
+  "accent_color": "#193A59", "section_gap_pt": 9, "paragraph_gap_pt": 3,
+  "page_budget": 1,
+  "labels": {"education": "教育背景", "skills": "专业技能", "projects": "项目经历", "experience": "工作经历", "awards": "获奖情况", "activities": "活动经历", "summary": "个人简介"}
+}

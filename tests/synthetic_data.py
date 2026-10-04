@@ -1,0 +1,62 @@
+"""Synthetic artifacts only; no private workspace reads."""
+from scripts.artifact_utils import canonical_hash
+
+def seal(value):
+    value['content_sha256'] = canonical_hash(value)
+    return value
+
+def job():
+    catalog = {'schema_version':1,'evidence':[{'id':'E-1','status':'VERIFIED','source_type':'RAW_SOURCE','fact':'Example Person','source_file':'synthetic.md','source_location':'line 1','quote':'Example Person'}]}
+    draft = seal({'schema_version':2,'draft_id':'D-1','claims':[{'id':'C-1','text':'Example Person','evidence_ids':['E-1']}],'document':{'language':'en','header':{'name_claim_id':'C-1','contact_claim_ids':[]},'sections':[]}})
+    return draft, catalog
+
+def review(value, verdict='PASS', refinement=False, catalog=None, evidence_map=None):
+    prefix = 'experience' if refinement else 'draft'
+    result = {prefix+'_id':value[prefix+'_id'],prefix+'_content_sha256':value['content_sha256'],'verdict':verdict,'findings':[]}
+    if not refinement and value.get('schema_version') == 2:
+        result.update(schema_version=2, mode='JOB_TAILORING')
+        result['evidence_catalog_sha256'] = canonical_hash(catalog if catalog is not None else job()[1])
+        if evidence_map is not None:
+            result['evidence_map_sha256'] = canonical_hash(evidence_map)
+        if verdict != 'PENDING': result['reviewed_at']='2026-10-02T00:00:00Z'
+    if refinement:
+        result.update(mode='EXPERIENCE_REFINEMENT',jd_coverage='N/A')
+        if verdict == 'PASS': result['reviewed_at']='2026-10-02T00:00:00Z'
+    return result
+
+def refinement():
+    return seal({'mode':'EXPERIENCE_REFINEMENT','experience_id':'example','experience_name':'Example','official_title':None,'organization':None,'dates':None,'identity_evidence_ids':['E-1'],'source_evidence_ids':['E-1'],'source_evidence':[{'id':'E-1','status':'VERIFIED','category':'FACT','fact':'Implemented example','source_file':'synthetic.md','source_location':None,'quote':'Implemented example'}],'summary':None,'confirmed_facts':[],'bullets':[{'id':'B-1','text':'Implemented example','evidence_ids':['E-1']}],'technologies':[],'metrics':[],'unresolved_items':[],'confirmation_status':'COMPLETE'})
+
+def resume_demo(language='en', entry_count=3, bullets_per_entry=3):
+    """Invented candidate and evidence for renderer testing only."""
+    claims = []
+    evidence = []
+    def claim(text):
+        cid = f'CL-{len(claims) + 1}'
+        eid = f'E-{len(claims) + 1}'
+        claims.append({'id':cid, 'text':text, 'evidence_ids':[eid]})
+        evidence.append({'id':eid,'status':'VERIFIED','source_type':'RAW_SOURCE',
+                         'fact':text,'source_file':'synthetic-only.md',
+                         'source_location':cid,'quote':text})
+        return cid
+    cn = language == 'zh-CN'
+    header = {'name_claim_id':claim('合成示例 张晨' if cn else 'Synthetic Example Alex Chen'),
+              'subtitle_claim_id':claim('虚构材料 仅用于排版测试' if cn else 'Invented material for layout testing only'),
+              'contact_claim_ids':[claim('example@example.invalid'), claim('https://example.invalid/profile')]}
+    sections = [{'id':'education','kind':'education','entries':[{'id':'education-example',
+        'title_claim_id':claim('示例大学 计算机科学' if cn else 'Example University Computer Science'),
+        'date_claim_id':claim('2023 - 2027'),
+        'detail_claim_ids':[claim('虚构学位信息' if cn else 'Invented degree information')]}]}]
+    projects = []
+    for i in range(entry_count):
+        bullets = [claim(f'合成条目 {i+1}.{j+1} 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。' if cn else
+                         f'Synthetic item {i+1}.{j+1} wrote account registration tests covering success and missing fields, verifying response codes and error messages.')
+                   for j in range(bullets_per_entry)]
+        projects.append({'id':f'project-{i+1}',
+                         'title_claim_id':claim(f'示例项目 {i+1} 接口测试' if cn else f'Example project {i+1} API tests'),
+                         'date_claim_id':claim(f'2026-{i+1:02d}'),
+                         'context_claim_id':claim('为虚构示例产品实现可重复的接口验证流程。' if cn else f'Implemented repeatable API validation for invented sample product {i+1}.'),
+                         'bullet_claim_ids':bullets})
+    sections.append({'id':'projects','kind':'projects','entries':projects})
+    return seal({'schema_version':2,'draft_id':'synthetic-'+language,'claims':claims,
+                 'document':{'language':language,'header':header,'sections':sections}}), {'schema_version':1,'evidence':evidence}

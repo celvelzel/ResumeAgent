@@ -1,0 +1,24 @@
+---
+name: resume-layout
+description: Render structured evidence-linked resume drafts through reusable Chinese and English templates and verify each output format without rewriting claims.
+---
+
+This internal presentation stage belongs to [resume-pipeline](../resume-pipeline/SKILL.md), the only user-facing entry. Use it after drafting/review or for a marked pending preview. Do not discover facts, tailor wording, add keywords or silently shorten content.
+
+Read the exact v2 draft, full catalog, optional map and bound review. All candidate text is a claim referenced by header/section/entry IDs, rendered exactly once. V1 needs a new structured draft and fresh review; never infer sections from claim positions.
+
+Default to [cn-tech-clean](../../../templates/cn-tech-clean.json) for zh-CN or [en-classic](../../../templates/en-classic.json) for en. Shared settings: A4 single column, body 10.5/11 pt, clear name/section hierarchy, independently aligned dates, hanging bullets and restrained rules. Respect user preferences within legibility/evidence constraints.
+
+Run preflight with selected text. Record actual font/fallback and verify used codepoints. Missing glyphs block export. Template version/settings/hash live outside content; style edits retain text review and invalidate visual acceptance.
+
+~~~powershell
+.\.venv\Scripts\python.exe -m scripts.render_resume --draft <run-dir>/resume-draft-r01.json --catalog <run-dir>/evidence-catalog.json --map <run-dir>/evidence-map.json --review <run-dir>/review-report.json --output-dir <run-dir>/exports/clean-v1
+~~~
+
+Use --preview when review is PENDING or absent. Both formats visibly say NOT FINAL / REVIEW PENDING. FAIL/BLOCKED cannot export. Normal export needs current PASS and shared validation, and produces files for visual acceptance. New output directories preserve previous exports.
+
+Use PDF/documents artifact skills for render/inspection when available. Inspect every PDF PNG page and presentation report: coverage/order, page count, size, bounds, possible overlap, glyphs and whitespace. DOCX text/format checks do not verify layout. Convert DOCX and inspect its own pages when available; otherwise visual_qa stays UNVERIFIED and the format is not delivered as accepted. Follow artifact-skill rules for bundled LibreOffice; never silently use a desktop install.
+
+Record actual acceptance per format, inspected page numbers, artifact hashes and limitations after inspection. Delivery needs current text review and visual PASS for the delivered format. A pending preview retains pending status after visual QA.
+
+Content shortage goes first to [completeness](../resume-pipeline/references/content-completeness.md), then normal spacing/font adjustment. Excess content goes to evidence-based selection; never drop a reviewed claim or shrink below readable bounds to force one page. Long tokens and entries may span pages. Wording, selected-claim or content-order edits return to drafting, new hash and review.

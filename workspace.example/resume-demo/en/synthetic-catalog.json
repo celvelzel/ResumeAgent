@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "evidence": [
+    {
+      "id": "E-1",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Synthetic Example Alex Chen",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-1",
+      "quote": "Synthetic Example Alex Chen"
+    },
+    {
+      "id": "E-2",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Invented material for layout testing only",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-2",
+      "quote": "Invented material for layout testing only"
+    },
+    {
+      "id": "E-3",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "example@example.invalid",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-3",
+      "quote": "example@example.invalid"
+    },
+    {
+      "id": "E-4",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "https://example.invalid/profile",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-4",
+      "quote": "https://example.invalid/profile"
+    },
+    {
+      "id": "E-5",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Example University Computer Science",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-5",
+      "quote": "Example University Computer Science"
+    },
+    {
+      "id": "E-6",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "2023 - 2027",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-6",
+      "quote": "2023 - 2027"
+    },
+    {
+      "id": "E-7",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Invented degree information",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-7",
+      "quote": "Invented degree information"
+    },
+    {
+      "id": "E-8",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Synthetic item 1.1 wrote account registration tests covering success and missing fields, verifying response codes and error messages.",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-8",
+      "quote": "Synthetic item 1.1 wrote account registration tests covering success and missing fields, verifying response codes and error messages."
+    },
+    {
+      "id": "E-9",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Synthetic item 1.2 wrote account registration tests covering success and missing fields, verifying response codes and error messages.",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-9",
+      "quote": "Synthetic item 1.2 wrote account registration tests covering success and missing fields, verifying response codes and error messages."
+    },
+    {
+      "id": "E-10",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Synthetic item 1.3 wrote account registration tests covering success and missing fields, verifying response codes and error messages.",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-10",
+      "quote": "Synthetic item 1.3 wrote account registration tests covering success and missing fields, verifying response codes and error messages."
+    },
+    {
+      "id": "E-11",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Example project 1 API tests",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-11",
+      "quote": "Example project 1 API tests"
+    },
+    {
+      "id": "E-12",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "2026-01",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-12",
+      "quote": "2026-01"
+    },
+    {
+      "id": "E-13",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Implemented repeatable API validation for invented sample product 1.",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-13",
+      "quote": "Implemented repeatable API validation for invented sample product 1."
+    },
+    {
+      "id": "E-14",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Synthetic item 2.1 wrote account registration tests covering success and missing fields, verifying response codes and error messages.",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-14",
+      "quote": "Synthetic item 2.1 wrote account registration tests covering success and missing fields, verifying response codes and error messages."
+    },
+    {
+      "id": "E-15",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Synthetic item 2.2 wrote account registration tests covering success and missing fields, verifying response codes and error messages.",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-15",
+      "quote": "Synthetic item 2.2 wrote account registration tests covering success and missing fields, verifying response codes and error messages."
+    },
+    {
+      "id": "E-16",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Synthetic item 2.3 wrote account registration tests covering success and missing fields, verifying response codes and error messages.",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-16",
+      "quote": "Synthetic item 2.3 wrote account registration tests covering success and missing fields, verifying response codes and error messages."
+    },
+    {
+      "id": "E-17",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Example project 2 API tests",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-17",
+      "quote": "Example project 2 API tests"
+    },
+    {
+      "id": "E-18",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "2026-02",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-18",
+      "quote": "2026-02"
+    },
+    {
+      "id": "E-19",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Implemented repeatable API validation for invented sample product 2.",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-19",
+      "quote": "Implemented repeatable API validation for invented sample product 2."
+    },
+    {
+      "id": "E-20",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Synthetic item 3.1 wrote account registration tests covering success and missing fields, verifying response codes and error messages.",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-20",
+      "quote": "Synthetic item 3.1 wrote account registration tests covering success and missing fields, verifying response codes and error messages."
+    },
+    {
+      "id": "E-21",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Synthetic item 3.2 wrote account registration tests covering success and missing fields, verifying response codes and error messages.",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-21",
+      "quote": "Synthetic item 3.2 wrote account registration tests covering success and missing fields, verifying response codes and error messages."
+    },
+    {
+      "id": "E-22",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Synthetic item 3.3 wrote account registration tests covering success and missing fields, verifying response codes and error messages.",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-22",
+      "quote": "Synthetic item 3.3 wrote account registration tests covering success and missing fields, verifying response codes and error messages."
+    },
+    {
+      "id": "E-23",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Example project 3 API tests",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-23",
+      "quote": "Example project 3 API tests"
+    },
+    {
+      "id": "E-24",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "2026-03",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-24",
+      "quote": "2026-03"
+    },
+    {
+      "id": "E-25",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "Implemented repeatable API validation for invented sample product 3.",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-25",
+      "quote": "Implemented repeatable API validation for invented sample product 3."
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "id": "en-classic", "version": 1, "language": "en",
+  "page": "A4", "margin_mm": 17, "body_pt": 11, "line_spacing": 1.22,
+  "name_pt": 22, "section_pt": 12, "text_color": "#222222",
+  "accent_color": "#222222", "section_gap_pt": 10, "paragraph_gap_pt": 4,
+  "page_budget": 1,
+  "labels": {"education": "Education", "skills": "Skills", "projects": "Projects", "experience": "Experience", "awards": "Awards", "activities": "Activities", "summary": "Summary"}
+}

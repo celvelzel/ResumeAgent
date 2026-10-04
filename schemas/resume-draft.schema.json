@@ -1,1 +1,252 @@
-{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"Evidence-backed resume draft","type":"object","required":["draft_id","content_sha256","claims"],"properties":{"draft_id":{"type":"string","minLength":1},"content_sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"claims":{"type":"array","items":{"type":"object","required":["text","evidence_ids"],"properties":{"text":{"type":"string","minLength":1},"evidence_ids":{"type":"array","minItems":1,"items":{"type":"string","minLength":1}},"metric":{"type":"object","required":["value","unit","context","evidence_ids"],"properties":{"value":{"type":["number","string"]},"unit":{"type":"string","minLength":1},"context":{"type":"string","minLength":1},"evidence_ids":{"type":"array","minItems":1,"items":{"type":"string"}},"calculation":{"type":"string"}},"additionalProperties":false}},"additionalProperties":false}}},"additionalProperties":false}
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Evidence-backed resume draft",
+  "type": "object",
+  "required": [
+    "draft_id",
+    "content_sha256",
+    "claims"
+  ],
+  "properties": {
+    "draft_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "content_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "text",
+          "evidence_ids"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "metric": {
+            "type": "object",
+            "required": [
+              "value",
+              "unit",
+              "context",
+              "evidence_ids"
+            ],
+            "properties": {
+              "value": {
+                "type": [
+                  "number",
+                  "string"
+                ]
+              },
+              "unit": {
+                "type": "string",
+                "minLength": 1
+              },
+              "context": {
+                "type": "string",
+                "minLength": 1
+              },
+              "evidence_ids": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "calculation": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "claim_type": {
+            "enum": [
+              "FACT",
+              "TARGET_ROLE",
+              "OUTPUT_PREFERENCE"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "schema_version": {
+      "enum": [
+        1,
+        2
+      ]
+    },
+    "document": {
+      "type": "object",
+      "required": [
+        "language",
+        "header",
+        "sections"
+      ],
+      "properties": {
+        "language": {
+          "enum": [
+            "zh-CN",
+            "en"
+          ]
+        },
+        "header": {
+          "type": "object",
+          "required": [
+            "name_claim_id",
+            "contact_claim_ids"
+          ],
+          "properties": {
+            "name_claim_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "subtitle_claim_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "contact_claim_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "entries"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "education",
+                  "skills",
+                  "projects",
+                  "experience",
+                  "awards",
+                  "activities",
+                  "summary"
+                ]
+              },
+              "entries": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "title_claim_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "date_claim_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "context_claim_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "detail_claim_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "uniqueItems": true
+                    },
+                    "bullet_claim_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "uniqueItems": true
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "schema_version"
+        ],
+        "properties": {
+          "schema_version": {
+            "const": 2
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "document"
+        ],
+        "properties": {
+          "claims": {
+            "items": {
+              "required": [
+                "id"
+              ]
+            }
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "document"
+          ]
+        }
+      }
+    }
+  ]
+}

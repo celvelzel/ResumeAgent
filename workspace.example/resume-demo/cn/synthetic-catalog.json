@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "evidence": [
+    {
+      "id": "E-1",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "合成示例 张晨",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-1",
+      "quote": "合成示例 张晨"
+    },
+    {
+      "id": "E-2",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "虚构材料 仅用于排版测试",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-2",
+      "quote": "虚构材料 仅用于排版测试"
+    },
+    {
+      "id": "E-3",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "example@example.invalid",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-3",
+      "quote": "example@example.invalid"
+    },
+    {
+      "id": "E-4",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "https://example.invalid/profile",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-4",
+      "quote": "https://example.invalid/profile"
+    },
+    {
+      "id": "E-5",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "示例大学 计算机科学",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-5",
+      "quote": "示例大学 计算机科学"
+    },
+    {
+      "id": "E-6",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "2023 - 2027",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-6",
+      "quote": "2023 - 2027"
+    },
+    {
+      "id": "E-7",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "虚构学位信息",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-7",
+      "quote": "虚构学位信息"
+    },
+    {
+      "id": "E-8",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "合成条目 1.1 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-8",
+      "quote": "合成条目 1.1 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。"
+    },
+    {
+      "id": "E-9",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "合成条目 1.2 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-9",
+      "quote": "合成条目 1.2 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。"
+    },
+    {
+      "id": "E-10",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "合成条目 1.3 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-10",
+      "quote": "合成条目 1.3 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。"
+    },
+    {
+      "id": "E-11",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "示例项目 1 接口测试",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-11",
+      "quote": "示例项目 1 接口测试"
+    },
+    {
+      "id": "E-12",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "2026-01",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-12",
+      "quote": "2026-01"
+    },
+    {
+      "id": "E-13",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "为虚构示例产品实现可重复的接口验证流程。",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-13",
+      "quote": "为虚构示例产品实现可重复的接口验证流程。"
+    },
+    {
+      "id": "E-14",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "合成条目 2.1 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-14",
+      "quote": "合成条目 2.1 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。"
+    },
+    {
+      "id": "E-15",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "合成条目 2.2 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-15",
+      "quote": "合成条目 2.2 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。"
+    },
+    {
+      "id": "E-16",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "合成条目 2.3 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-16",
+      "quote": "合成条目 2.3 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。"
+    },
+    {
+      "id": "E-17",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "示例项目 2 接口测试",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-17",
+      "quote": "示例项目 2 接口测试"
+    },
+    {
+      "id": "E-18",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "2026-02",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-18",
+      "quote": "2026-02"
+    },
+    {
+      "id": "E-19",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "为虚构示例产品实现可重复的接口验证流程。",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-19",
+      "quote": "为虚构示例产品实现可重复的接口验证流程。"
+    },
+    {
+      "id": "E-20",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "合成条目 3.1 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-20",
+      "quote": "合成条目 3.1 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。"
+    },
+    {
+      "id": "E-21",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "合成条目 3.2 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-21",
+      "quote": "合成条目 3.2 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。"
+    },
+    {
+      "id": "E-22",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "合成条目 3.3 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-22",
+      "quote": "合成条目 3.3 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。"
+    },
+    {
+      "id": "E-23",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "示例项目 3 接口测试",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-23",
+      "quote": "示例项目 3 接口测试"
+    },
+    {
+      "id": "E-24",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "2026-03",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-24",
+      "quote": "2026-03"
+    },
+    {
+      "id": "E-25",
+      "status": "VERIFIED",
+      "source_type": "RAW_SOURCE",
+      "fact": "为虚构示例产品实现可重复的接口验证流程。",
+      "source_file": "synthetic-only.md",
+      "source_location": "CL-25",
+      "quote": "为虚构示例产品实现可重复的接口验证流程。"
+    }
+  ]
+}

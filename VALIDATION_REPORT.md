@@ -1,5 +1,20 @@
 # ResumeAgent validation report
 
+## Current implementation verification 2026-10-03
+
+The audit repair implementation adds seven Skills/seven schemas, shared artifact gates, v2 document references, separate fact catalogs, two templates, completeness annotations, explicit-input runs/cache invalidation, locked reviewed-pair persistence and dependency preflight. Historical results below remain historical.
+
+- Project Python 3.12.14 with all 19 installed dependencies pinned in requirements.txt: 40/40 executable synthetic tests passed, no skips, timings recorded in the ignored task test log.
+- Static validator, compile checks and seven Skill Creator quick validators passed. The latter needs Python -X utf8 on this Windows host because its managed helper uses platform-default text encoding.
+- Independent read-only code review reproduced and closed catalog drift, mixed review subjects, duplicate JSON fields, invalid finding attachments, raw/JD target writes, temp-file cleanup, junction redirection and stranded section headings. Final public-state verification is recorded in the ignored task report.
+- Source/receipt compatibility: eight existing private refined-asset pairs passed shared schema/hash/receipt gates. All 30 previously fingerprinted candidate/JD/original-job files remained byte-identical. This is compatibility evidence, not a new semantic review.
+- Chinese and English synthetic previews were generated through bundled PDF/DOCX authoring libraries, with project jsonschema used for generic validation. Both PDFs passed text/geometry checks and all two full-resolution pages were visually inspected. DOCX exact text/format checks passed; packaged rendering failed because soffice.exe is unavailable. DOCX visual QA remains UNVERIFIED, and PENDING previews are never final resumes.
+- A bounded instruction-forward trial used only Skills and a synthetic sparse Python JD with richer course-project evidence. It retained scope/method/scenario/verification in three bullets, preserved team participation and omitted unsupported metrics. The short third bullet was not padded. This is an instruction-level model trial, not native fresh-session dispatch.
+
+Old generated synthetic exports were archived under ignored outputs; public example inputs now consistently use PENDING without timestamps and reproduce marked previews. No actual candidate resume was generated, no canonical asset was updated, and no commit or publication was performed.
+
+Remaining validation limits: semantic truth and real independent review authorization remain model/human responsibilities; fresh-session Skill discovery/custom-role dispatch, a real candidate end-to-end generation and DOCX page layout were not verified. No end-to-end speed/token reduction percentage is claimed.
+
 Initial implementation verification: 2026-09-22. Private workspace migration verification: 2026-09-23.
 
 ## Initial implementation baseline

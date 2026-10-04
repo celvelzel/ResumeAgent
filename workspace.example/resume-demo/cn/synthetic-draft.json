@@ -1,0 +1,248 @@
+{
+  "schema_version": 2,
+  "draft_id": "synthetic-zh-CN",
+  "claims": [
+    {
+      "id": "CL-1",
+      "text": "合成示例 张晨",
+      "evidence_ids": [
+        "E-1"
+      ]
+    },
+    {
+      "id": "CL-2",
+      "text": "虚构材料 仅用于排版测试",
+      "evidence_ids": [
+        "E-2"
+      ]
+    },
+    {
+      "id": "CL-3",
+      "text": "example@example.invalid",
+      "evidence_ids": [
+        "E-3"
+      ]
+    },
+    {
+      "id": "CL-4",
+      "text": "https://example.invalid/profile",
+      "evidence_ids": [
+        "E-4"
+      ]
+    },
+    {
+      "id": "CL-5",
+      "text": "示例大学 计算机科学",
+      "evidence_ids": [
+        "E-5"
+      ]
+    },
+    {
+      "id": "CL-6",
+      "text": "2023 - 2027",
+      "evidence_ids": [
+        "E-6"
+      ]
+    },
+    {
+      "id": "CL-7",
+      "text": "虚构学位信息",
+      "evidence_ids": [
+        "E-7"
+      ]
+    },
+    {
+      "id": "CL-8",
+      "text": "合成条目 1.1 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。",
+      "evidence_ids": [
+        "E-8"
+      ]
+    },
+    {
+      "id": "CL-9",
+      "text": "合成条目 1.2 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。",
+      "evidence_ids": [
+        "E-9"
+      ]
+    },
+    {
+      "id": "CL-10",
+      "text": "合成条目 1.3 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。",
+      "evidence_ids": [
+        "E-10"
+      ]
+    },
+    {
+      "id": "CL-11",
+      "text": "示例项目 1 接口测试",
+      "evidence_ids": [
+        "E-11"
+      ]
+    },
+    {
+      "id": "CL-12",
+      "text": "2026-01",
+      "evidence_ids": [
+        "E-12"
+      ]
+    },
+    {
+      "id": "CL-13",
+      "text": "为虚构示例产品实现可重复的接口验证流程。",
+      "evidence_ids": [
+        "E-13"
+      ]
+    },
+    {
+      "id": "CL-14",
+      "text": "合成条目 2.1 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。",
+      "evidence_ids": [
+        "E-14"
+      ]
+    },
+    {
+      "id": "CL-15",
+      "text": "合成条目 2.2 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。",
+      "evidence_ids": [
+        "E-15"
+      ]
+    },
+    {
+      "id": "CL-16",
+      "text": "合成条目 2.3 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。",
+      "evidence_ids": [
+        "E-16"
+      ]
+    },
+    {
+      "id": "CL-17",
+      "text": "示例项目 2 接口测试",
+      "evidence_ids": [
+        "E-17"
+      ]
+    },
+    {
+      "id": "CL-18",
+      "text": "2026-02",
+      "evidence_ids": [
+        "E-18"
+      ]
+    },
+    {
+      "id": "CL-19",
+      "text": "为虚构示例产品实现可重复的接口验证流程。",
+      "evidence_ids": [
+        "E-19"
+      ]
+    },
+    {
+      "id": "CL-20",
+      "text": "合成条目 3.1 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。",
+      "evidence_ids": [
+        "E-20"
+      ]
+    },
+    {
+      "id": "CL-21",
+      "text": "合成条目 3.2 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。",
+      "evidence_ids": [
+        "E-21"
+      ]
+    },
+    {
+      "id": "CL-22",
+      "text": "合成条目 3.3 为账户注册接口编写测试，覆盖成功和缺失字段场景，验证返回码及错误消息。",
+      "evidence_ids": [
+        "E-22"
+      ]
+    },
+    {
+      "id": "CL-23",
+      "text": "示例项目 3 接口测试",
+      "evidence_ids": [
+        "E-23"
+      ]
+    },
+    {
+      "id": "CL-24",
+      "text": "2026-03",
+      "evidence_ids": [
+        "E-24"
+      ]
+    },
+    {
+      "id": "CL-25",
+      "text": "为虚构示例产品实现可重复的接口验证流程。",
+      "evidence_ids": [
+        "E-25"
+      ]
+    }
+  ],
+  "document": {
+    "language": "zh-CN",
+    "header": {
+      "name_claim_id": "CL-1",
+      "subtitle_claim_id": "CL-2",
+      "contact_claim_ids": [
+        "CL-3",
+        "CL-4"
+      ]
+    },
+    "sections": [
+      {
+        "id": "education",
+        "kind": "education",
+        "entries": [
+          {
+            "id": "education-example",
+            "title_claim_id": "CL-5",
+            "date_claim_id": "CL-6",
+            "detail_claim_ids": [
+              "CL-7"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "projects",
+        "kind": "projects",
+        "entries": [
+          {
+            "id": "project-1",
+            "title_claim_id": "CL-11",
+            "date_claim_id": "CL-12",
+            "context_claim_id": "CL-13",
+            "bullet_claim_ids": [
+              "CL-8",
+              "CL-9",
+              "CL-10"
+            ]
+          },
+          {
+            "id": "project-2",
+            "title_claim_id": "CL-17",
+            "date_claim_id": "CL-18",
+            "context_claim_id": "CL-19",
+            "bullet_claim_ids": [
+              "CL-14",
+              "CL-15",
+              "CL-16"
+            ]
+          },
+          {
+            "id": "project-3",
+            "title_claim_id": "CL-23",
+            "date_claim_id": "CL-24",
+            "context_claim_id": "CL-25",
+            "bullet_claim_ids": [
+              "CL-20",
+              "CL-21",
+              "CL-22"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "content_sha256": "e44b8004222a0a81875142d74594d1da178a8f96f0a5ef60ab3b4d08efb24574"
+}

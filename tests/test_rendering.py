@@ -1,0 +1,133 @@
+"""Real synthetic exports plus independent text/geometry checks; no real candidates."""
+import copy
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+from scripts.artifact_utils import ArtifactValidationError, canonical_hash
+from scripts.render_resume import render_resume, load_template, document_blocks, _wrap
+from scripts.preflight import preflight, discover_font
+from synthetic_data import resume_demo, job, review, seal
+
+
+class RenderingTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.output = self.root / 'out'
+    def tearDown(self):
+        self.temp.cleanup()
+    def report(self):
+        return json.loads((self.output / 'presentation-report.json').read_text(encoding='utf-8'))
+    def assert_passed(self, report):
+        self.assertEqual(report['formats']['pdf']['status'],'AUTOMATED_CHECKS_PASSED')
+        self.assertTrue(report['formats']['pdf']['coverage']['passed'])
+        self.assertTrue(report['formats']['pdf']['bounds']['passed'])
+        self.assertTrue(report['formats']['pdf']['possible_overlap']['passed'])
+        self.assertTrue(report['formats']['docx']['exact_text_and_order'])
+        self.assertEqual(report['formats']['docx']['visual_qa']['status'],'UNVERIFIED')
+        self.assertFalse(report['delivery_ready'])
+    def test_final_gate_preview_and_overwrite(self):
+        d,c=resume_demo()
+        with self.assertRaises(ArtifactValidationError):render_resume(d,c,self.output)
+        self.assertFalse(self.output.exists())
+        result=render_resume(d,c,self.output,review=review(d,'PENDING',catalog=c),preview=True)
+        self.assertEqual(result['status'],'PREVIEW')
+        report=self.report();self.assert_passed(report)
+        from pypdf import PdfReader
+        self.assertIn('PREVIEW',PdfReader(str(self.output/'resume-preview.pdf')).pages[0].extract_text())
+        from docx import Document
+        self.assertIn('PREVIEW',Document(str(self.output/'resume-preview.docx')).sections[0].header.paragraphs[0].text)
+        with self.assertRaises(ArtifactValidationError):render_resume(d,c,self.output,review=review(d,catalog=c))
+    def test_many_claims_multipage_and_reorder(self):
+        d,c=resume_demo(entry_count=7,bullets_per_entry=5)
+        self.assertGreater(len(d['claims']),22)
+        d['claims'].reverse()
+        d['document']['sections'][1]['entries'].reverse();seal(d)
+        render_resume(d,c,self.output,review=review(d,catalog=c))
+        report=self.report();self.assert_passed(report)
+        self.assertGreater(report['formats']['pdf']['page_count'],1)
+        self.assertEqual(len(report['claim_order']),len(d['claims']))
+        self.assertEqual(set(report['claim_order']),{x['id'] for x in d['claims']})
+        self.assertEqual(report['formats']['pdf']['minimum_body_font_pt'],11)
+    def test_cn_and_exact_escaped_multiline_text(self):
+        d,c=resume_demo('zh-CN',entry_count=2)
+        text='合成 & <tag> "引号"\r\nPython / FastAPI / 账户服务\t详情\nhttps://example.invalid/'+'VeryLongUnbrokenToken'*35
+        cid=d['document']['sections'][1]['entries'][0]['bullet_claim_ids'][0]
+        next(x for x in d['claims'] if x['id']==cid)['text']=text;seal(d)
+        render_resume(d,c,self.output,review=review(d,catalog=c))
+        report=self.report();self.assert_passed(report)
+        self.assertTrue(report['font']['cjk_required'])
+        self.assertEqual(report['formats']['pdf']['minimum_body_font_pt'],10.5)
+        from docx import Document
+        self.assertIn(text,[p.text for p in Document(str(self.output/'resume.docx')).paragraphs])
+    def test_huge_single_claim_across_pages(self):
+        d,c=job();d['claims'][0]['text']='LongUnbrokenToken'*1200;seal(d)
+        render_resume(d,c,self.output,review=review(d,'PENDING',catalog=c),preview=True)
+        self.assert_passed(self.report())
+        self.assertGreater(self.report()['formats']['pdf']['page_count'],2)
+    def test_style_change_and_stale_review(self):
+        d,c=resume_demo();before=copy.deepcopy(d);r=review(d,catalog=c)
+        render_resume(d,c,self.output,review=r)
+        settings=load_template('en-classic');settings['body_pt']=11.5
+        second=self.root/'second'
+        render_resume(d,c,second,settings,review=r)
+        self.assertEqual(d,before)
+        newer=json.loads((second/'presentation-report.json').read_text())
+        self.assertEqual(newer['draft_content_sha256'],self.report()['draft_content_sha256'])
+        self.assertNotEqual(newer['template']['settings_sha256'],self.report()['template']['settings_sha256'])
+        d['claims'][0]['text']='Changed text';seal(d)
+        with self.assertRaises(ArtifactValidationError):render_resume(d,c,self.root/'stale',review=r)
+    def test_fail_blocked_and_v1(self):
+        d,c=job()
+        for verdict in ('FAIL','BLOCKED'):
+            with self.assertRaises(ArtifactValidationError):render_resume(d,c,self.output,review=review(d,verdict,catalog=c),preview=True)
+        d.pop('schema_version')
+        with self.assertRaisesRegex(ArtifactValidationError,'Upgrade required'):render_resume(d,c,self.output,preview=True)
+    def test_missing_font_blocks_and_preflight_converter(self):
+        info=preflight('中文测试',font_path=self.root/'absent.ttf')
+        self.assertFalse(info['ready'])
+        self.assertEqual(info['formats']['pdf']['status'],'BLOCKED')
+        self.assertEqual(info['docx_converter']['status'],'UNAVAILABLE')
+        d,c=job()
+        with self.assertRaisesRegex(ArtifactValidationError,'Preflight blocked'):render_resume(d,c,self.output,review=review(d,catalog=c),font_path=self.root/'absent.ttf')
+    def test_added_removed_claims(self):
+        d,c=resume_demo();entry=d['document']['sections'][1]['entries'][0]
+        removed=entry['bullet_claim_ids'].pop()
+        d['claims']=[x for x in d['claims'] if x['id']!=removed]
+        new={'id':'NEW','text':'New synthetic supported detail','evidence_ids':['E-1']}
+        d['claims'].insert(0,new);entry['detail_claim_ids']=['NEW'];seal(d)
+        render_resume(d,c,self.output,review=review(d,catalog=c))
+        self.assert_passed(self.report())
+        self.assertIn('NEW',self.report()['claim_order'])
+        self.assertNotIn(removed,self.report()['claim_order'])
+    def test_cli_malformed(self):
+        p=self.root/'bad.json';p.write_text('{"schema_version":1,"schema_version":2}')
+        result=subprocess.run([sys.executable,'-m','scripts.render_resume','--draft',str(p),'--catalog',str(p),'--output-dir',str(self.output)],capture_output=True,text=True)
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn('Duplicate JSON key',json.loads(result.stdout)['error'])
+    def test_section_kept_with_wrapped_title(self):
+        d,c=resume_demo(entry_count=1,bullets_per_entry=1)
+        education=d['document']['sections'][0]['entries'][0]
+        project=d['document']['sections'][1]['entries'][0]
+        changes={education['detail_claim_ids'][0]:'Synthetic coursework and verified detail\n'*39,
+                 project['title_claim_id']:'Synthetic project title\nSupported implementation context\nInterface test delivery'}
+        for claim in d['claims']:
+            if claim['id'] in changes:
+                claim['text']=changes[claim['id']]
+                for record in c['evidence']:
+                    if record['id'] in claim['evidence_ids']:
+                        record.update(fact=claim['text'],quote=claim['text'])
+        seal(d);render_resume(d,c,self.output,review=review(d,catalog=c))
+        from pypdf import PdfReader
+        pages=[p.extract_text() for p in PdfReader(self.output/'resume.pdf').pages]
+        heading_page=next(i for i,text in enumerate(pages) if 'Projects' in text)
+        title_page=next(i for i,text in enumerate(pages) if 'Synthetic project title' in text)
+        self.assertEqual(heading_page,title_page)
+        self.assert_passed(self.report())
+
+
+if __name__=='__main__':unittest.main()
