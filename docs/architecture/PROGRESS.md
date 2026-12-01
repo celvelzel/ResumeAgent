@@ -191,3 +191,15 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 等价性验证 | 用重构前的实现与重构后的实现对同一合成数据分别求值，比较完整 JSON 报告：英文、中文、多个条目数、含标注计划与不含标注计划共五组，报告逐字节相同。临时脚本已删除 |
 | 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：114 项通过，2 项跳过。`python tests/validate.py` 通过 |
 | 未覆盖 | 真实 Codex 路由、独立审查、逐页视觉验收与 CI 远端运行仍未实测 |
+
+## 2026-12-01 · G10 遗留目录退役（D10 已批准）
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 批准 | 维护者于 2026-12-01 批准 D10：删除顶层 `profile/` 与 `jobs/`。三份根目录历史文档不在本次退役范围，按原样保留为审计轨迹 |
+| 删除 | `profile/README.md`、`profile/evidence.template.json`、`jobs/README.md` 三个文件随两个目录一并删除。两个目录的内容分别被 `workspace/candidate/` 与 `workspace/jobs/input/` 完全取代，无数据保留需求 |
+| 忽略规则 | `.gitignore` 中的 `profile/evidence.json` 与 `jobs/*.json` 同时移除。两条规则原本锚定在仓库根，不会命中 `workspace/jobs/`，因此移除后不影响新路径的忽略行为 |
+| 删除前核查 | 全仓库静态扫描确认：没有 Python、Skill、角色文件引用这两个目录；没有任何 markdown 链接指向被删文件；唯一列举它们的是已降级的 `IMPLEMENTATION_MANIFEST.md` 文件清单，属于历史状态描述，保留不改 |
+| 防回归 | `tests/validate.py` 的 `legacy_path_check` 继续生效。现在这两个路径在仓库中已不存在，任何重新引用都是指向空路径的硬错误 |
+| 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：114 项全部通过，无跳过（此前受沙箱限制跳过的两个 junction 用例本轮在完整权限环境下已实际执行）。`python tests/validate.py` 通过 |
+| 未覆盖 | 仓库外是否仍有读者依赖三份根目录历史文档仍未确认；`profile/`、`jobs/` 的删除仅覆盖仓库内的引用，仓库外的本地副本不受本次改动影响 |

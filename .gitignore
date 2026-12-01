@@ -2,8 +2,6 @@ __pycache__/
 *.py[cod]
 .venv/
 .env
-profile/evidence.json
-jobs/*.json
 
 # Isolated governance worktrees live inside the repository checkout.
 /.worktrees/
