@@ -47,6 +47,16 @@ def converter_command(converter, docx_path, output_dir):
 
 def _glyph_overlaps(chars, number):
     """Glyph boxes that sit on top of each other on one rendered page."""
+    def horizontal_overlap(left, right):
+        lm, rm = left['matrix'], right['matrix']
+        if (lm[1] == rm[1] == 0 and lm[2] and rm[2] and lm[3] and rm[3]
+                and abs(lm[2] / lm[3] - rm[2] / rm[3]) < .01 and abs(lm[5] - rm[5]) < .1):
+            # Adjacent oblique glyphs share a slanted edge. Compare their
+            # spans at the baseline so their enclosing rectangles do not
+            # make normal italic text look like overlapping characters.
+            return min(lm[4] + left['adv'] * lm[0], rm[4] + right['adv'] * rm[0]) - max(lm[4], rm[4])
+        return min(left['x1'], right['x1']) - max(left['x0'], right['x0'])
+
     rows = {}
     for char in chars:
         if not (char['text'] or '').strip():
@@ -59,7 +69,7 @@ def _glyph_overlaps(chars, number):
             for other in row[index + 1:]:
                 if other['x0'] >= char['x1']:
                     break
-                if (min(char['x1'], other['x1']) - max(char['x0'], other['x0']) > 1.0
+                if (horizontal_overlap(char, other) > 1.0
                         and min(char['bottom'], other['bottom']) - max(char['top'], other['top']) > 1.0):
                     found.append({'page': number, 'text': char['text'] + other['text']})
     return found

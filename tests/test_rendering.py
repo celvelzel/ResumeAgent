@@ -156,6 +156,132 @@ class RenderingTests(unittest.TestCase):
         self.assertEqual(heading_page,title_page)
         self.assert_passed(self.report())
 
+    @requires_font
+    def test_v6_native_heading_label_and_photo_keep_the_review_bound(self):
+        from docx import Document
+        from docx.enum.text import WD_ALIGN_PARAGRAPH
+        from PIL import Image
+        import pdfplumber
+
+        draft, catalog = resume_demo('zh-CN', entry_count=1, bullets_per_entry=1)
+        entry = draft['document']['sections'][1]['entries'][0]
+        bullet_id = entry['bullet_claim_ids'][0]
+        bullet = next(claim for claim in draft['claims'] if claim['id'] == bullet_id)
+        bullet['text'] = '回归验证：' + bullet['text']
+        seal(draft)
+        receipt = review(draft, catalog=catalog)
+        render_resume(draft, catalog, self.output, 'cn-v6', review=receipt)
+        no_photo = self.report()
+        self.assert_passed(no_photo)
+        self.assertIsNone(no_photo['photo'])
+
+        photo = self.root / 'synthetic.png'
+        Image.new('RGB', (100, 140), '#6285A4').save(photo)
+        second = self.root / 'photo-export'
+        render_resume(draft, catalog, second, 'cn-v6', review=receipt, photo_path=photo)
+        report = json.loads((second / 'presentation-report.json').read_text(encoding='utf-8'))
+        self.assert_passed(report)
+        self.assertEqual(report['draft_content_sha256'], no_photo['draft_content_sha256'])
+        self.assertEqual(report['template']['settings_sha256'], no_photo['template']['settings_sha256'])
+        self.assertEqual(len(report['photo']['sha256']), 64)
+        self.assertNotIn(str(photo), json.dumps(report))
+        self.assertEqual(report['formats']['pdf']['minimum_body_font_pt'], 10.5)
+        doc = Document(second / 'resume.docx')
+        self.assertEqual(doc.paragraphs[0].alignment, WD_ALIGN_PARAGRAPH.CENTER)
+        self.assertEqual(len(doc.element.xpath('.//wp:anchor/wp:docPr[@descr="Resume portrait"]')), 1)
+        self.assertFalse(doc.sections[0]._sectPr.xpath('./w:docGrid'))
+        self.assertAlmostEqual(doc.styles['Normal'].paragraph_format.line_spacing.pt,
+                               10.5 * load_template('cn-v6')['line_spacing'], delta=.05)
+        heading = next(p for p in doc.paragraphs if p.style.name == 'Heading 1')
+        self.assertEqual(heading.text, '教育背景')
+        self.assertTrue(heading._p.xpath('.//wp:anchor[@behindDoc="1"]/wp:positionV[@relativeFrom="line"]'))
+        date_run = next(run for p in doc.paragraphs for run in p.runs if run.text.startswith('\t'))
+        self.assertTrue(date_run.italic)
+        self.assertTrue(doc.part.numbering_part.element.xpath('.//w:lvlText[@w:val="•"]'))
+        paragraph = next(p for p in doc.paragraphs if p.text == bullet['text'])
+        self.assertEqual(paragraph.runs[0].text, '回归验证：')
+        self.assertTrue(paragraph.runs[0].bold)
+        self.assertTrue(paragraph._p.xpath('.//w:numPr'))
+        with pdfplumber.open(second / 'resume.pdf') as pdf:
+            page = pdf.pages[0]
+            self.assertEqual(len(page.images), 1)
+            self.assertGreaterEqual(page.images[0]['x0'], page.width * .75)
+            self.assertTrue(any(curve['width'] >= 95 and curve['height'] == 15 for curve in page.curves))
+            self.assertTrue(any(1.9 < curve['width'] < 2.3 for curve in page.curves))
+        with pdfplumber.open(self.output / 'resume.pdf') as pdf:
+            self.assertFalse(pdf.pages[0].images)
+
+    @requires_font
+    def test_v6_wraps_long_titles_keeps_dates_and_continues_across_pages(self):
+        from pypdf import PdfReader
+
+        draft, catalog = resume_demo('zh-CN', entry_count=7, bullets_per_entry=5)
+        entries = draft['document']['sections'][1]['entries']
+        claims = {claim['id']: claim for claim in draft['claims']}
+        for entry in entries:
+            claims[entry['title_claim_id']]['text'] *= 7
+            for cid in entry['bullet_claim_ids']:
+                claims[cid]['text'] *= 4
+        seal(draft)
+        render_resume(draft, catalog, self.output, 'cn-v6', review=review(draft, catalog=catalog))
+        report = self.report()
+        self.assert_passed(report)
+        self.assertGreater(report['formats']['pdf']['page_count'], 1)
+        self.assertEqual(report['formats']['pdf']['minimum_body_font_pt'], 10.5)
+        pages = PdfReader(self.output / 'resume.pdf').pages
+        for number, page in enumerate(pages, 1):
+            self.assertIn(str(number), page.extract_text().splitlines())
+
+    def test_photo_requires_v6_and_a_readable_presentation_input(self):
+        draft, catalog = resume_demo('zh-CN')
+        bad_image = self.root / 'fake.png'
+        bad_image.write_text('not a PNG')
+        with self.assertRaisesRegex(ArtifactValidationError, 'requires a v6 layout'):
+            render_resume(draft, catalog, self.output, preview=True, photo_path=bad_image)
+        with self.assertRaisesRegex(ArtifactValidationError, 'readable JPEG or PNG'):
+            render_resume(draft, catalog, self.output, 'cn-v6', preview=True, photo_path=bad_image)
+        self.assertFalse(self.output.exists())
+
+    @requires_font
+    def test_v6_education_columns_preserve_optional_header_order_and_stack_long_fields(self):
+        from docx import Document
+        import pdfplumber
+
+        draft, catalog = resume_demo('zh-CN', entry_count=1)
+        header = draft['document']['header']
+        header['subtitle_after_contacts'] = True
+        school = draft['document']['sections'][0]['entries'][0]
+        school['qualification_claim_id'] = 'QUAL'
+        qualification = {'id': 'QUAL', 'text': '合成理学硕士', 'evidence_ids': ['E-1']}
+        draft['claims'].append(qualification)
+        seal(draft)
+        receipt = review(draft, catalog=catalog)
+        render_resume(draft, catalog, self.output, 'cn-v6', review=receipt)
+        report = self.report()
+        self.assert_passed(report)
+        self.assertLess(report['claim_order'].index(header['contact_claim_ids'][-1]),
+                        report['claim_order'].index(header['subtitle_claim_id']))
+
+        doc = Document(self.output / 'resume.docx')
+        row = next(p for p in doc.paragraphs if qualification['text'] in p.text)
+        self.assertEqual(len(row.text.split('\t')), 3)
+        self.assertEqual(row.text.split('\t')[1], qualification['text'])
+        with pdfplumber.open(self.output / 'resume.pdf') as pdf:
+            first_page = pdf.pages[0]
+            words = first_page.extract_words()
+            degree = next(word for word in words if word['text'] == qualification['text'])
+            self.assertGreater(degree['x0'], 200)
+            self.assertLess(degree['x0'], 230)
+
+        qualification['text'] = '合成跨专业项目研究和工程实践学位方向' * 4
+        seal(draft)
+        with self.assertRaises(ArtifactValidationError):
+            render_resume(draft, catalog, self.root / 'stale', 'cn-v6', review=receipt)
+        stacked = self.root / 'stacked'
+        render_resume(draft, catalog, stacked, 'cn-v6', review=review(draft, catalog=catalog))
+        paragraphs = Document(stacked / 'resume.docx').paragraphs
+        self.assertIn(qualification['text'], [p.text for p in paragraphs])
+
 
 class VisualAcceptanceTests(unittest.TestCase):
     """The DOCX gets a layout estimate always, and real pages when a converter is named."""
@@ -168,6 +294,26 @@ class VisualAcceptanceTests(unittest.TestCase):
         self.temp.cleanup()
     def report(self):
         return json.loads((self.output / 'presentation-report.json').read_text(encoding='utf-8'))
+
+    def test_oblique_glyph_boxes_allow_natural_slant_but_detect_overlap(self):
+        from scripts.presentation.docx_render import _glyph_overlaps
+
+        def oblique(char, x):
+            return {'text': char, 'top': 20, 'bottom': 30, 'x0': x - .8, 'x1': x + 8.2,
+                    'matrix': (.05, 0., .015, .05, x, 70.), 'adv': 120.}
+
+        self.assertFalse(_glyph_overlaps([oblique('2', 20), oblique('0', 26)], 1))
+        self.assertEqual(_glyph_overlaps([oblique('2', 20), oblique('0', 23)], 1),
+                         [{'page': 1, 'text': '20'}])
+
+    @requires_font
+    def test_rendered_docx_audit_failure_prevents_publishing(self):
+        draft, catalog = resume_demo()
+        converter = write_fake_converter(self.root)
+        with patch('scripts.render_resume.render_docx_pages', return_value={'audit': {'status': 'FAIL'}}):
+            with self.assertRaisesRegex(ArtifactValidationError, 'Converted DOCX checks failed'):
+                render_resume(draft, catalog, self.output, preview=True, converter=converter)
+        self.assertFalse(self.output.exists())
 
     @requires_font
     def test_layout_audit_estimates_without_a_converter(self):

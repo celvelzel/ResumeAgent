@@ -66,8 +66,11 @@ def load_template(template):
         if path.resolve().parent == builtin_template_directory().resolve():
             if settings.get('id') != path.stem:
                 raise ArtifactValidationError('Template id must match its file name')
-    if set(settings) != REQUIRED_SETTINGS or settings['language'] not in ('zh-CN', 'en') or settings['page'] != 'A4':
+    if (set(settings) - {'layout'} != REQUIRED_SETTINGS or settings['language'] not in ('zh-CN', 'en')
+            or settings['page'] != 'A4'):
         raise ArtifactValidationError('Invalid template settings')
+    if 'layout' in settings and (settings['layout'] != 'v6' or settings['language'] != 'zh-CN'):
+        raise ArtifactValidationError('The v6 layout requires a Chinese template')
     for key in POSITIVE_SETTINGS:
         if isinstance(settings[key], bool) or not isinstance(settings[key], (int, float)) or settings[key] <= 0:
             raise ArtifactValidationError('Invalid positive template setting: ' + key)

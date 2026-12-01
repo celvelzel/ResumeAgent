@@ -8,3 +8,5 @@ Write a clear action, supported object/scope, and supported result when availabl
 First organize the selected experience's purpose, personal role, action/object, implementation mechanism and verification. Prefer action + object + supported method; append result or validation only when supported. JD keywords set emphasis, never a rule to remove useful engineering context. Rich sources should not collapse into technology labels or fragmentary action names.
 
 Use [content completeness](../resume-pipeline/references/content-completeness.md). Short but complete bullets are valid. Expand thin bullets only with existing verified details; if important information is absent ask on the main thread. Do not pad to a character count or force a metric into every bullet.
+
+For Chinese drafts, a short topical label followed by `：` is optional when it makes neighboring bullets easier to scan. Choose a label that describes the action or object in that bullet. Write it into the draft before review so any formatting in the export leaves the approved text unchanged.

@@ -16,7 +16,7 @@ def needs_cjk(text):
                '\U00020000' <= c <= '\U0003134f' for c in text)
 
 
-def discover_font(text, font_path=None):
+def discover_font(text, font_path=None, prefer_sans=False):
     """Try actual TrueType registration and every used codepoint, including TTC."""
     from reportlab.pdfbase.ttfonts import TTFont
     cjk = needs_cjk(text)
@@ -24,7 +24,8 @@ def discover_font(text, font_path=None):
     if font_path:
         candidates = [Path(font_path)]
     elif cjk:
-        candidates = [windir / name for name in ('simsun.ttc', 'msyh.ttc', 'simhei.ttf')]
+        names = ('msyh.ttc', 'simhei.ttf', 'simsun.ttc') if prefer_sans else ('simsun.ttc', 'msyh.ttc', 'simhei.ttf')
+        candidates = [windir / name for name in names]
         candidates += [Path(p) for p in (
             '/usr/share/fonts/truetype/arphic/uming.ttc',
             '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',
@@ -79,7 +80,7 @@ def register_font(font):
     return name
 
 
-def preflight(text='', font_path=None, converter=None):
+def preflight(text='', font_path=None, converter=None, *, prefer_sans=False):
     versions = {}
     for name in PACKAGES:
         try:
@@ -95,7 +96,7 @@ def preflight(text='', font_path=None, converter=None):
                                  'note': 'Only explicitly configured converters are used; no desktop LibreOffice discovery'},
               'formats': {}}
     try:
-        result['font'] = discover_font(text, font_path)
+        result['font'] = discover_font(text, font_path, prefer_sans)
     except ImportError as exc:
         result['font'] = {'status': 'UNAVAILABLE', 'error': str(exc)}
     font_ok = result['font']['status'] == 'AVAILABLE'

@@ -133,6 +133,8 @@ python -m venv .venv
 
 默认中文模板 [cn-tech-clean](templates/cn-tech-clean.json) 和英文模板 [en-classic](templates/en-classic.json) 使用 A4 单栏、10.5/11pt 正文与独立日期对齐。检测字体是否覆盖所有字符，中文字体不足可用 --font 指定。样式不改变文字 hash；文字或顺序改动后须重新审查。
 
+中文 V6 风格可用 `--template cn-v6` 选择。使用方法和照片验收要求见 [排版 Skill](.agents/skills/resume-layout/SKILL.md)。
+
 导出前需要当前 PASS；待审任务使用 --preview，显示醒目的预览标记。导出包含 PDF、可编辑 DOCX、可用时的 PNG 和 presentation-report.json。报告分别记录文字/边界检查与各格式视觉状态，自动检查成功不等于交付验收。没有 DOCX 转换器时其页面保持 UNVERIFIED。参见 [运行与续跑](.agents/skills/resume-pipeline/references/runtime-operations.md) 和 [layout Skill](.agents/skills/resume-layout/SKILL.md)。
 
 ## 上游来源与许可证

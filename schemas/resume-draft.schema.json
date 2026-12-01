@@ -124,6 +124,9 @@
               "type": "string",
               "minLength": 1
             },
+            "subtitle_after_contacts": {
+              "type": "boolean"
+            },
             "contact_claim_ids": {
               "type": "array",
               "items": {
@@ -177,6 +180,10 @@
                       "type": "string",
                       "minLength": 1
                     },
+                    "qualification_claim_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
                     "date_claim_id": {
                       "type": "string",
                       "minLength": 1
@@ -201,6 +208,9 @@
                       },
                       "uniqueItems": true
                     }
+                  },
+                  "dependentRequired": {
+                    "qualification_claim_id": ["title_claim_id"]
                   },
                   "additionalProperties": false
                 }

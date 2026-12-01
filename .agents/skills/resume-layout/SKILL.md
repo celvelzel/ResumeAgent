@@ -9,6 +9,10 @@ Read the exact v2 draft, full catalog, optional map and bound review. All candid
 
 Default to [cn-tech-clean](../../../templates/cn-tech-clean.json) for zh-CN or [en-classic](../../../templates/en-classic.json) for en. Shared settings: A4 single column, body 10.5/11 pt, clear name/section hierarchy, independently aligned dates, hanging bullets and restrained rules. Respect user preferences within legibility/evidence constraints.
 
+Choose the optional [cn-v6](../../../templates/cn-v6.json) with `--template cn-v6` for the centered Chinese header and blue section tabs. Add `--photo <file>` only with a specifically selected JPEG or PNG for this template. Review the crop and clearance in each rendered format. Changing the photo keeps the text review and requires fresh visual acceptance.
+
+For V6 drafts, use `subtitle_after_contacts` to review the name, contact information and subtitle in the intended reading order. For education, reference the school with `title_claim_id` and the degree with `qualification_claim_id` when each has evidence. Keep the date as its own claim. The renderer aligns these fields when they fit, and stacks long fields in the same order.
+
 Run preflight with selected text. Record actual font/fallback and verify used codepoints. Missing glyphs block export. Template version/settings/hash live outside content; style edits retain text review and invalidate visual acceptance.
 
 ~~~powershell

@@ -49,17 +49,21 @@ def audit_docx_layout(path, settings, font):
     for index, paragraph in enumerate(document.paragraphs):
         style = paragraph.style.name
         size = sizes.get(style, sizes['Normal'])
-        spacing = paragraph.paragraph_format.line_spacing or default_spacing
+        spacing = (paragraph.paragraph_format.line_spacing or
+                   paragraph.style.paragraph_format.line_spacing or default_spacing)
+        leading = spacing.pt if hasattr(spacing, 'pt') else size * spacing
         before = _points(paragraph.paragraph_format.space_before, 0.0)
         after = _points(paragraph.paragraph_format.space_after,
                         default_gap if style == 'Normal' else 0.0)
-        indent = _points(paragraph.paragraph_format.left_indent, 0.0)
+        indent = (_points(paragraph.paragraph_format.left_indent)
+                  + _points(paragraph.paragraph_format.right_indent))
         try:
-            lines = len(wrap_text(paragraph.text, width - indent, font['pdf_name'], size))
+            lines = len(wrap_text(paragraph.text, width - indent, font['pdf_name'], size,
+                                  cjk_boundaries=settings.get('layout') == 'v6'))
         except ArtifactValidationError as exc:
             lines = 1
             warnings.append('Paragraph ' + str(index + 1) + ' does not fit the line width: ' + str(exc))
-        paragraph_height = lines * size * spacing + before + after
+        paragraph_height = lines * leading + before + after
         total += paragraph_height
         paragraphs.append({'index': index + 1, 'style': style, 'lines': lines,
                            'height_pt': round(paragraph_height, 2)})

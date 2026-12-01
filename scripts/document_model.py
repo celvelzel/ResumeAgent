@@ -9,6 +9,7 @@ HEADER_FIELDS = (('name', 'name_claim_id'),
                  ('subtitle', 'subtitle_claim_id'),
                  ('contact', 'contact_claim_ids'))
 ENTRY_FIELDS = (('title', 'title_claim_id'),
+                ('qualification', 'qualification_claim_id'),
                 ('date', 'date_claim_id'),
                 ('context', 'context_claim_id'),
                 ('detail', 'detail_claim_ids'),
@@ -56,7 +57,11 @@ def claim_ids(value):
 def document_references(document):
     """Yield the document's positions in reading order: header, sections, entries."""
     header = document['header']
-    for role, field in HEADER_FIELDS:
+    fields = HEADER_FIELDS
+    if header.get('subtitle_after_contacts'):
+        name, subtitle, contact = fields
+        fields = (name, contact, subtitle)
+    for role, field in fields:
         value = header.get(field)
         if isinstance(value, str):
             yield Reference(role, value)

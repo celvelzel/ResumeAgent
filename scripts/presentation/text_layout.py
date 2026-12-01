@@ -12,7 +12,7 @@ def check_plain_text(blocks):
             if not text.strip() or any(ord(c) < 32 and c not in '\n\r\t' for c in text):
                 raise ArtifactValidationError('Empty or unsupported control text in claim: ' + claim['id'])
 
-def wrap_text(text, width, font, size):
+def wrap_text(text, width, font, size, *, cjk_boundaries=False):
     """Width-measured wrapping, including CJK and unbroken URLs. No character drops."""
     from reportlab.pdfbase.pdfmetrics import stringWidth
     lines = []
@@ -34,7 +34,17 @@ def wrap_text(text, width, font, size):
             if taken == 0:
                 raise ArtifactValidationError('A glyph exceeds available line width')
             space = remaining.rfind(' ', 0, taken + 1)
-            split = space + 1 if space >= max(1, taken // 2) else taken
+            cjk_break = cjk_boundaries and any('\u2e80' <= char <= '\u9fff'
+                                              for char in remaining[taken - 1:taken + 1])
+            if cjk_break:
+                split = taken
+                tail_size = len(remaining[split:].strip())
+                if 0 < tail_size < 4:
+                    split = max(1, split - (4 - tail_size))
+                while split > 1 and remaining[split] in '、，。；：？！）》】':
+                    split -= 1
+            else:
+                split = space + 1 if space >= max(1, taken // 2) else taken
             lines.append(remaining[:split])
             remaining = remaining[split:]
     return lines

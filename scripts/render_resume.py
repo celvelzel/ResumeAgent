@@ -1,6 +1,7 @@
 """Render a reviewed v2 document without rewriting or truncating its claims."""
 import argparse
 import hashlib
+from io import BytesIO
 import json
 from pathlib import Path
 import subprocess
@@ -19,10 +20,36 @@ from scripts.presentation.docx_render import render_docx_pages
 from scripts.presentation.layout_audit import audit_docx_layout
 from scripts.presentation.pdf_format import audit_pdf, write_pdf
 from scripts.presentation.text_layout import check_plain_text
+from scripts.presentation.v6 import Photo
 from scripts.templates import load_template
 from scripts.workspace_paths import ensure_output_path
 
 PREVIEW = PREVIEW_MARK
+
+
+def _read_photo(path):
+    from PIL import Image, ImageOps
+
+    limit = 12 * 1024 * 1024
+    try:
+        with Path(path).open('rb') as source:
+            data = source.read(limit + 1)
+        if len(data) > limit:
+            raise ArtifactValidationError('Photo exceeds 12 MiB')
+        with Image.open(BytesIO(data), formats=('JPEG', 'PNG')) as image:
+            if min(image.size) < 32 or image.width * image.height > 24_000_000:
+                raise ArtifactValidationError('Photo requires at least 32 pixels per side and at most 24 megapixels')
+            if getattr(image, 'n_frames', 1) != 1:
+                raise ArtifactValidationError('Photo must be a single JPEG or PNG image')
+            oriented = ImageOps.exif_transpose(image).convert('RGBA')
+            portrait = ImageOps.fit(oriented, (240, 312), method=Image.Resampling.LANCZOS)
+            background = Image.new('RGB', portrait.size, 'white')
+            background.paste(portrait, mask=portrait.getchannel('A'))
+            buffer = BytesIO()
+            background.save(buffer, format='PNG')
+    except (OSError, SyntaxError, Image.DecompressionBombError) as exc:
+        raise ArtifactValidationError('Photo must be a readable JPEG or PNG image: ' + str(exc)) from exc
+    return Photo(buffer.getvalue(), hashlib.sha256(data).hexdigest())
 
 
 def document_blocks(draft, settings):
@@ -39,14 +66,15 @@ def document_blocks(draft, settings):
         elif role == 'title':
             blocks.append(claim_block('title_date', reference.claim_id, has_title=True, has_date=False,
                                       entry_id=reference.entry_id))
-        elif role == 'date':
+        elif role in ('qualification', 'date'):
             previous = blocks[-1] if blocks else None
+            flag = 'has_date' if role == 'date' else 'has_qualification'
             if (previous and previous['role'] == 'title_date' and previous['entry_id'] == reference.entry_id
-                    and not previous['has_date']):
+                    and not previous.get(flag)):
                 previous['claims'].append({'id': reference.claim_id, 'text': claims[reference.claim_id]})
-                previous['has_date'] = True
+                previous[flag] = True
             else:
-                blocks.append(claim_block('title_date', reference.claim_id, has_title=False, has_date=True,
+                blocks.append(claim_block('title_date', reference.claim_id, has_title=False, has_date=role == 'date',
                                           entry_id=reference.entry_id))
         elif role in ('name', 'subtitle', 'contact'):
             blocks.append(claim_block(role, reference.claim_id))
@@ -56,7 +84,7 @@ def document_blocks(draft, settings):
 
 
 def render_resume(draft, catalog, output_dir, template=None, evidence_map=None,
-                  review=None, font_path=None, preview=False, converter=None):
+                  review=None, font_path=None, preview=False, converter=None, *, photo_path=None):
     if not isinstance(draft, dict) or draft.get('schema_version') != 2:
         raise ArtifactValidationError('Upgrade required: renderer accepts schema_version=2 with explicit document references; v1 cannot inherit a review')
     validation = validate_job(draft, catalog, evidence_map, review, require_pass=not preview)
@@ -68,10 +96,18 @@ def render_resume(draft, catalog, output_dir, template=None, evidence_map=None,
     settings = load_template(template)
     if settings['language'] != draft['document']['language']:
         raise ArtifactValidationError('Template language does not match document language')
+    v6 = settings.get('layout') == 'v6'
+    if photo_path is not None and not v6:
+        raise ArtifactValidationError('A photo requires a v6 layout template')
     blocks = document_blocks(draft, settings)
+    if photo_path is not None and (not blocks or blocks[0]['role'] != 'name'):
+        raise ArtifactValidationError('A photo requires a name in the resume header')
+    photo = _read_photo(photo_path) if photo_path is not None else None
     check_plain_text(blocks)
     font_text = ''.join(c['text'] for b in blocks for c in b['claims']) + ''.join(settings['labels'].values()) + PREVIEW_MARK + '-0123456789'
-    environment = preflight(font_text, font_path, converter)
+    if v6 and any(block['role'] == 'bullet' for block in blocks):
+        font_text += '•'
+    environment = preflight(font_text, font_path, converter, prefer_sans=v6)
     if not environment['ready']:
         raise ArtifactValidationError('Preflight blocked: ' + json.dumps(environment, ensure_ascii=True))
     register_font(environment['font'])
@@ -86,9 +122,9 @@ def render_resume(draft, catalog, output_dir, template=None, evidence_map=None,
         stage = Path(temp)
         pdf_path = stage / (stem + '.pdf')
         docx_path = stage / (stem + '.docx')
-        layout = write_pdf(pdf_path, blocks, settings, environment['font'], preview)
+        layout = write_pdf(pdf_path, blocks, settings, environment['font'], preview, photo)
         pdf_report = audit_pdf(pdf_path, blocks, layout, settings)
-        docx_report = write_docx(docx_path, blocks, settings, environment['font'], preview)
+        docx_report = write_docx(docx_path, blocks, settings, environment['font'], preview, photo)
         docx_report['layout_audit'] = audit_docx_layout(docx_path, settings, environment['font'])
         if pdf_report['status'] == 'FAILED' or docx_report['status'] == 'FAILED':
             raise ArtifactValidationError('Export checks failed: ' + json.dumps({'pdf': pdf_report, 'docx': docx_report}, ensure_ascii=True))
@@ -109,7 +145,7 @@ def render_resume(draft, catalog, output_dir, template=None, evidence_map=None,
         if environment['docx_converter']['status'] == 'AVAILABLE':
             rendered = render_docx_pages(docx_path, environment['docx_converter']['path'],
                                          blocks, settings, environment, stage)
-            if rendered['audit']['status'] == 'FAILED':
+            if rendered['audit']['status'] != 'PASS':
                 raise ArtifactValidationError('Converted DOCX checks failed: ' +
                                               json.dumps(rendered['audit'], ensure_ascii=True))
             docx_report['visual_qa'] = rendered['visual_qa']
@@ -133,6 +169,8 @@ def render_resume(draft, catalog, output_dir, template=None, evidence_map=None,
                                       for p in stage.iterdir() if p.is_file()},
                   'delivery_ready': False,
                   'warnings': warnings}
+        if v6:
+            report['photo'] = {'sha256': photo.sha256} if photo else None
         (stage / 'presentation-report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         # Move only after both exports/checks succeed, without overwriting a raced destination.
         stage.rename(output)
@@ -149,6 +187,7 @@ def main(argv=None):
     for key in ('map', 'review', 'template', 'font'):
         parser.add_argument('--' + key)
     parser.add_argument('--converter')
+    parser.add_argument('--photo', help='Explicit JPEG or PNG file for a v6 layout')
     parser.add_argument('--preview', action='store_true')
     args = parser.parse_args(argv)
     def read(path):
@@ -156,7 +195,7 @@ def main(argv=None):
     try:
         result = render_resume(read(args.draft), read(args.catalog), args.output_dir, args.template,
                                read(args.map), read(args.review), args.font, args.preview,
-                               args.converter)
+                               args.converter, photo_path=args.photo)
         print(json.dumps(result, ensure_ascii=True))
         return 0
     except (OSError, ValueError, KeyError, TypeError, ImportError, subprocess.SubprocessError) as exc:
