@@ -2,6 +2,10 @@
 
 Python tools validate, render and record runs. They do not choose candidate facts, route user intent or grant independent review. Use one Python 3.11+ runtime with requirements.txt. Run preflight early using representative Chinese text for a Chinese task. Missing packages/fonts block exports. Poppler supplies PDF PNGs; DOCX visual acceptance needs an appropriate explicitly configured converter. Never silently switch interpreters.
 
+## Canonical content hash
+
+`content_sha256` is SHA-256 over UTF-8 JSON serialized with `ensure_ascii=True`, sorted keys, separators `,` and `:`, and `allow_nan=False`, after omitting only the top-level `content_sha256` field. Use the shared `canonical_hash` helper rather than a local reimplementation; it is what every review, receipt and snapshot binds against.
+
 ~~~powershell
 .\.venv\Scripts\python.exe -m scripts.preflight --text "简历 Resume"
 .\.venv\Scripts\python.exe -m scripts.run_state start --output-root workspace/outputs/example-job --input workspace/candidate/experience-library.md --input workspace/jobs/input/example-job.md

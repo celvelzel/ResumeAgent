@@ -77,7 +77,7 @@ workspace/
     └── <job-slug>/
 ```
 
-默认候选人证据读取顺序为：有效的 `refined-experiences/` 资产及匹配回执、`experience-library.md`、相关简历、项目材料、其他材料。refined experience 是派生表达，不会覆盖原始证据；冲突必须先确认。每个重要事实和 bullet 保留稳定 evidence ID、来源文件、可用的来源位置或原文摘录；用户确认的事实保留确认问题与回答。
+默认候选人证据读取顺序为：有效的 `refined-experiences/` 资产及匹配回执、`experience-library.md`、相关简历、项目材料、其他材料。refined experience 是派生表达，不会覆盖原始证据；冲突必须先确认。每个重要事实和 bullet 保留稳定 evidence ID、来源文件、可用的来源位置或原文摘录；用户确认的事实保留确认问题与回答。完整规则由 [pipeline](.agents/skills/resume-pipeline/SKILL.md) 与 [证据约定](.agents/skills/resume-pipeline/references/evidence-contract.md) 各自定义一次，本文件只作摘要。
 
 经历优化的工作及审计文件保存在 `workspace/outputs/refinements/<experience-slug>/`。只有精确版本得到 PASS、无 CRITICAL 发现、确认门槛满足且哈希与 review receipt 完全匹配时，才自动写入 `candidate/refined-experiences/`。JSON 文件与 sibling `.review.json` 回执共同记录审查结论和哈希。后续编辑会使旧审查失效，必须重新审查。失败或待审的工作不会进入可复用目录。
 
@@ -92,8 +92,22 @@ ResumeAgent 是一组项目级 Codex 配置、Skills、只读 Agent 角色和 JS
 - 七个 Skills：`resume-pipeline`、`resume-tailoring`、`resume-bullet-writer`、`resume-quantifier`、`tech-resume-optimizer`、`resume-ats-optimizer`、`resume-layout`，layout 由 pipeline 内部调用。
 - 三个只读 Agent：`jd_researcher`、`evidence_mapper`、`resume_reviewer`。角色不会继续委派任务。
 - 七个 Schema 描述 JD 分析、原子事实目录、岗位映射、结构化草稿、审查报告、refined experience 和内容质量注释。
-- Job Tailoring 状态为 `DIRECT`、`TRANSFERABLE`、`GAP`、`NEEDS_USER_CONFIRMATION`；经历整理使用独立的 `VERIFIED`、`NOT_SUPPORTED`、`NEEDS_USER_CONFIRMATION` 状态。
+- Job Tailoring 状态为 `DIRECT`、`TRANSFERABLE`、`GAP`、`NEEDS_USER_CONFIRMATION`；经历整理使用独立的 `VERIFIED`、`NOT_SUPPORTED`、`NEEDS_USER_CONFIRMATION` 状态。状态定义与真值层级见[证据约定](.agents/skills/resume-pipeline/references/evidence-contract.md)。
 - 每份简历草稿和 refined experience 都以 SHA-256 内容哈希绑定对应审查结果。改动内容后，旧审查不再有效。
+
+## 规则归属
+
+每类规则只有一个权威来源，其余文档只做引用，避免多处改一处漏一处。
+
+| 规则 | 权威来源 |
+| --- | --- |
+| Multi-Agent 授权、私有工作区与只读规则 | [AGENTS.md](AGENTS.md) |
+| 意图路由、候选人检索顺序、可复用资产与自动保存门槛 | [resume-pipeline](.agents/skills/resume-pipeline/SKILL.md) |
+| 真值层级、两套状态词表、审查失效条件 | [证据约定](.agents/skills/resume-pipeline/references/evidence-contract.md) |
+| 命令语法、续跑与缓存失效、规范哈希算法 | [运行与续跑](.agents/skills/resume-pipeline/references/runtime-operations.md) |
+| 无 JD 的经历整理流程 | [经历整理参考](.agents/skills/resume-pipeline/references/experience-refinement.md) |
+| 内容完整性提示 | [内容完整性参考](.agents/skills/resume-pipeline/references/content-completeness.md) |
+| 各格式视觉验收 | [resume-layout](.agents/skills/resume-layout/SKILL.md) |
 
 ## 环境与校验
 
@@ -124,3 +138,4 @@ python -m venv .venv
 ## 上游来源与许可证
 
 本项目改写并适配了 [ResumeSkills](https://github.com/Paramchoudhary/ResumeSkills) 和 [resume-tailoring-skill](https://github.com/varunr89/resume-tailoring-skill) 的部分流程与写作指导。来源版本、版权信息和 MIT 声明见 `THIRD_PARTY_NOTICES.md`。当前仓库没有项目级 LICENSE；公开分发前请维护者为本项目选择并添加适用许可证。
+

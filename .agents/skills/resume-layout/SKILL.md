@@ -3,7 +3,7 @@ name: resume-layout
 description: Render structured evidence-linked resume drafts through reusable Chinese and English templates and verify each output format without rewriting claims.
 ---
 
-This internal presentation stage belongs to [resume-pipeline](../resume-pipeline/SKILL.md), the only user-facing entry. Use it after drafting/review or for a marked pending preview. Do not discover facts, tailor wording, add keywords or silently shorten content.
+This internal presentation stage belongs to [resume-pipeline](../resume-pipeline/SKILL.md), the only user-facing entry. It owns visual acceptance for each output format; command syntax and run continuation live in [runtime operations](../resume-pipeline/references/runtime-operations.md), and review validity in [the evidence contract](../resume-pipeline/references/evidence-contract.md). Use it after drafting/review or for a marked pending preview. Do not discover facts, tailor wording, add keywords or silently shorten content.
 
 Read the exact v2 draft, full catalog, optional map and bound review. All candidate text is a claim referenced by header/section/entry IDs, rendered exactly once. V1 needs a new structured draft and fresh review; never infer sections from claim positions.
 
@@ -17,7 +17,7 @@ Run preflight with selected text. Record actual font/fallback and verify used co
 
 Use --preview when review is PENDING or absent. Both formats visibly say NOT FINAL / REVIEW PENDING. FAIL/BLOCKED cannot export. Normal export needs current PASS and shared validation, and produces files for visual acceptance. New output directories preserve previous exports.
 
-Use PDF/documents artifact skills for render/inspection when available. Inspect every PDF PNG page and presentation report: coverage/order, page count, size, bounds, possible overlap, glyphs and whitespace. DOCX text/format checks do not verify layout. Convert DOCX and inspect its own pages when available; otherwise visual_qa stays UNVERIFIED and the format is not delivered as accepted. Follow artifact-skill rules for bundled LibreOffice; never silently use a desktop install.
+Use PDF/documents artifact skills for render/inspection when available. Inspect every PDF PNG page and `presentation-report.json`: coverage/order, page count, size, bounds, possible overlap, glyphs and whitespace. DOCX text/format checks do not verify layout. Convert DOCX and inspect its own pages when available; otherwise visual_qa stays UNVERIFIED and the format is not delivered as accepted. Follow artifact-skill rules for bundled LibreOffice; never silently use a desktop install.
 
 Record actual acceptance per format, inspected page numbers, artifact hashes and limitations after inspection. Delivery needs current text review and visual PASS for the delivered format. A pending preview retains pending status after visual QA.
 

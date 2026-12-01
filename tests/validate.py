@@ -17,6 +17,70 @@ ROLES = ("jd_researcher", "evidence_mapper", "resume_reviewer")
 SKILLS = ("resume-pipeline", "resume-tailoring", "resume-bullet-writer", "resume-quantifier", "tech-resume-optimizer", "resume-ats-optimizer", "resume-layout")
 SCHEMAS = ("jd-analysis", "evidence-map", "resume-draft", "review-report", "refined-experience", "evidence-catalog", "quality-plan")
 
+# Rule ownership: every rule family names one authoritative document. The owner
+# states the rule; other documents point at the owner instead of restating it.
+INSTRUCTION_DOCS = {
+    "agents": "AGENTS.md",
+    "pipeline": ".agents/skills/resume-pipeline/SKILL.md",
+    "evidence": ".agents/skills/resume-pipeline/references/evidence-contract.md",
+    "runtime": ".agents/skills/resume-pipeline/references/runtime-operations.md",
+    "refinement": ".agents/skills/resume-pipeline/references/experience-refinement.md",
+    "completeness": ".agents/skills/resume-pipeline/references/content-completeness.md",
+    "layout": ".agents/skills/resume-layout/SKILL.md",
+    "readme": "README.md",
+    "evidence_mapper": ".codex/agents/evidence_mapper.toml",
+    "resume_reviewer": ".codex/agents/resume_reviewer.toml",
+    "jd_researcher": ".codex/agents/jd_researcher.toml",
+}
+
+# Markers that prove each rule family still lives in its owner document.
+RULE_OWNERS = {
+    "authorization": ("agents", ("Multi-Agent authorization", "explicitly authorizes Multi-Agent")),
+    "private_workspace": ("agents", ("workspace/candidate/experience-library.md",
+                                     "workspace/candidate/refined-experiences/",
+                                     "workspace/jobs/input/",
+                                     "workspace/outputs/refinements/<experience-slug>/",
+                                     "read-only by default")),
+    "orchestration": ("pipeline", ("IMPROVE_EXPERIENCE", "APPLY_TO_JOB", "internal intent",
+                                   "refined-experiences/", "experience-library.md",
+                                   "<experience-slug>.review.json", "automatically persist",
+                                   "NEEDS_USER_CONFIRMATION")),
+    "truthfulness": ("evidence", ("TRUTH > RELEVANCE > IMPACT > WRITING QUALITY > ATS",
+                                  "VERIFIED", "NOT_SUPPORTED", "DIRECT", "TRANSFERABLE",
+                                  "GAP", "NEEDS_USER_CONFIRMATION")),
+    "runtime": ("runtime", ("canonical_hash", "ensure_ascii=True", "allow_nan=False",
+                            "run_state", "Invalidation rules")),
+    "experience_workflow": ("refinement", ("does not need a JD", "Do not run `jd_researcher`",
+                                           "source-evidence.json", "discovery.md",
+                                           "refined-experience.json", "review-report.json",
+                                           "reviewed_at", "refined-experience.md",
+                                           "workspace/outputs/refinements/")),
+    "visual_acceptance": ("layout", ("presentation-report.json", "visual_qa", "UNVERIFIED",
+                                     "visual PASS")),
+}
+
+# A document that touches a rule must name the owner, so a reader can navigate
+# to the single source instead of finding a second copy.
+OWNER_REFERENCES = {
+    "agents": ("resume-pipeline/SKILL.md", "evidence-contract.md"),
+    "pipeline": ("evidence-contract.md", "runtime-operations.md", "experience-refinement.md",
+                 "content-completeness.md", "resume-layout/SKILL.md"),
+    "refinement": ("runtime-operations.md", "evidence-contract.md"),
+    "layout": ("runtime-operations.md", "evidence-contract.md"),
+    "readme": ("resume-pipeline/SKILL.md", "evidence-contract.md", "runtime-operations.md",
+               "resume-layout/SKILL.md"),
+    "evidence_mapper": ("resume-pipeline/SKILL.md", "evidence-contract.md"),
+    "resume_reviewer": ("resume-pipeline/SKILL.md", "evidence-contract.md"),
+    "jd_researcher": ("resume-pipeline/SKILL.md",),
+}
+
+# A rule with one exact wording has exactly one home. These markers must not be
+# restated anywhere else in the instruction layer.
+SINGLE_DEFINITION_MARKERS = (
+    "TRUTH > RELEVANCE > IMPACT > WRITING QUALITY > ATS",
+    "allow_nan=False",
+)
+
 def require(value, message):
     if not value: raise AssertionError(message)
 def load(path): return json.loads(path.read_text(encoding="utf-8"))
@@ -229,13 +293,50 @@ def workspace_check():
     pipeline = documents["resume-pipeline"]
     require("explicit" in pipeline.lower() and "workspace/outputs/" in pipeline, "pipeline documents path precedence and default output")
 
-def refinement_check():
-    pipeline = (ROOT / ".agents/skills/resume-pipeline/SKILL.md").read_text(encoding="utf-8")
-    refinement = (ROOT / ".agents/skills/resume-pipeline/references/experience-refinement.md").read_text(encoding="utf-8")
-    mapper = (ROOT / ".codex/agents/evidence_mapper.toml").read_text(encoding="utf-8")
-    reviewer = (ROOT / ".codex/agents/resume_reviewer.toml").read_text(encoding="utf-8")
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+def instruction_texts():
+    return {key: (ROOT / path).read_text(encoding="utf-8") for key, path in INSTRUCTION_DOCS.items()}
+
+def instruction_ownership_check():
+    """Each rule family has one owner; other documents point at it instead of copying it."""
+    texts = instruction_texts()
+    for family, (owner, markers) in RULE_OWNERS.items():
+        require(owner in texts, f"rule owner document present: {family}")
+        for marker in markers:
+            require(marker in texts[owner], f"rule {family} stated by owner {owner}: {marker}")
+    for document, references in OWNER_REFERENCES.items():
+        for reference in references:
+            require(reference in texts[document], f"{document} points to rule owner {reference}")
+    for marker in SINGLE_DEFINITION_MARKERS:
+        homes = [key for key, text in texts.items() if marker in text]
+        require(len(homes) == 1, f"rule stated once, found in {homes}: {marker}")
+
+def instruction_link_check():
+    """Links and tool paths named in the instruction layer must resolve."""
+    for key, path in INSTRUCTION_DOCS.items():
+        if not path.endswith(".md"):
+            continue
+        file_path = ROOT / path
+        for target in re.findall(r"\[[^]]+\]\(([^)]+)\)", file_path.read_text(encoding="utf-8")):
+            if target.startswith(("http://", "https://", "#", "mailto:")):
+                continue
+            require((file_path.parent / target.split("#")[0]).resolve().exists(),
+                    f"broken link {target} in {key}")
+
+def referenced_entry_points_check():
+    """Tool paths and CLI commands named in the instruction layer must exist."""
+    texts = instruction_texts()
+    joined = " ".join(texts.values())
+    for module in sorted(set(re.findall(r"scripts\.([a-z_]+)", joined))):
+        require((ROOT / "scripts" / f"{module}.py").is_file() or (ROOT / "scripts" / module / "__init__.py").is_file(),
+                f"referenced module exists: scripts.{module}")
+    for module in sorted(set(re.findall(r"-m\s+scripts\.([a-z_]+)", joined))):
+        require((ROOT / "scripts" / f"{module}.py").is_file(), f"referenced CLI exists: scripts.{module}")
+
+def instruction_contract_check():
+    """Behavioural rules stay documented, now at their authoritative source."""
+    texts = instruction_texts()
+    pipeline, refinement = texts["pipeline"], texts["refinement"]
+    mapper, reviewer, readme, agents = texts["evidence_mapper"], texts["resume_reviewer"], texts["readme"], texts["agents"]
     require("IMPROVE_EXPERIENCE" in pipeline and "APPLY_TO_JOB" in pipeline and "internal intent" in pipeline, "pipeline routes natural language to internal intents")
     require("does not need a JD" in refinement and "Do not run `jd_researcher`" in refinement, "experience improvement does not require or run JD research")
     require("jd_researcher" in pipeline and "Job Tailoring" in pipeline, "JD research stays in job-specific workflow")
@@ -250,20 +351,22 @@ def refinement_check():
         require(gate in pipeline and gate in refinement, f"automatic persistence gate documents {gate}")
     require("workspace/candidate/refined-experiences/<experience-slug>.json" in pipeline, "canonical refined asset path")
     require("workspace/candidate/refined-experiences/<experience-slug>.review.json" in refinement, "hash-bound review receipt path")
-    require("do not re-ask" in pipeline.lower() and "questions already answered" in refinement.lower(), "reuse prior confirmed facts")
+    require("Reuse previously confirmed facts" in pipeline and "questions already answered" in refinement.lower(), "reuse prior confirmed facts")
     require("workspace/candidate/refined-experiences/" in pipeline and "experience-library.md" in pipeline and "resumes/" in pipeline and "projects/" in pipeline and "other/" in pipeline, "canonical candidate retrieval priority is documented")
     require("$resume-pipeline" in readme and "自然描述" in readme and "workspace/outputs/refinements/login-easy/" in readme, "README presents one natural-language entry and no-JD improvement")
-    require("ByteDance Backend Engineer Intern" in readme and "workspace/jobs/input/bytedance-backend-intern.md" in readme, "README provides job-specific example")
-    require(readme.count("### 示例一：") == 1 and readme.count("### 示例二：") == 1, "README has exactly two primary workflow examples")
+    require(re.search(r"workspace/jobs/input/[\w.-]+\.md", readme), "README provides a job-specific example path")
+    require(len(re.findall(r"^###\s+示例", readme, re.M)) == 2, "README has exactly two primary workflow examples")
     for internal in ("JOB_TAILORING", "EXPERIENCE_REFINEMENT", "PROMOTE_REFINEMENT"):
         require(internal not in readme, f"README does not require internal workflow syntax: {internal}")
     require("Multi-Agent" in readme and "evidence_mapper" in readme and "resume_reviewer" in readme, "README preserves explicit multi-agent authorization")
     require("Raw candidate sources and job descriptions are read-only by default" in agents and "workspace/outputs/refinements/<experience-slug>/" in agents, "permanent raw source/output rules")
-    require("workspace/candidate/refined-experiences/" in agents and "raw-source conflicts require user confirmation" in agents, "permanent reusable asset and conflict rules")
+    require("workspace/candidate/refined-experiences/" in agents and "raw-source conflict requires user confirmation" in agents, "permanent reusable asset and conflict rules")
 
 def main():
-    config_check(); skills_check(); schema_check(); fixtures_check(); workspace_check(); refinement_check()
-    print("PASS: configuration, Skills/links, schemas, Job Tailoring regression, refinement provenance and hash binding, persistence gates, contracts K-AA, and workspace design")
+    config_check(); skills_check(); schema_check(); fixtures_check(); workspace_check()
+    instruction_ownership_check(); instruction_contract_check(); instruction_link_check()
+    referenced_entry_points_check()
+    print("PASS: configuration, Skills/links, schemas, Job Tailoring regression, refinement provenance and hash binding, persistence gates, contracts K-AA, workspace design, and rule ownership")
     print("NOTE: routing and reviewer behavior remain instruction-level contracts; static checks cannot establish semantic support, live discovery, or independent review.")
 if __name__ == "__main__":
     try: main()

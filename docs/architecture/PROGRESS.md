@@ -105,3 +105,17 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 迁移保真 | PDF 写出、DOCX 写出与 PDF 审计三段代码按原样搬迁，仅改函数名与常量引用；差异比对确认无其他改动 |
 | 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：88 项通过，2 项跳过。`python tests/validate.py` 通过。新增 `tests/test_templates.py` 7 项，覆盖文案单一来源、段落类型来源、模板清单来源、外来文案拒绝与字体注册边界 |
 | 未覆盖 | 真实 Codex 路由、独立审查、PDF 与 DOCX 页面视觉验收仍未实测；本批只改变可执行边界 |
+
+## 2026-12-01 · G05 指令层归一与规则归属
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 规则归属 | 每类规则确定唯一权威来源：`AGENTS.md` 持有 Multi-Agent 授权与私有工作区政策；pipeline 持有编排、候选人检索顺序、可复用资产门槛与自动保存门槛；`evidence-contract.md` 持有真值层级、两套状态词表与审查失效条件；`runtime-operations.md` 持有命令语法、续跑与规范哈希算法；`experience-refinement.md` 持有无 JD 经历整理流程；`resume-layout` 持有各格式视觉验收。归属表同时写入 pipeline、README 与 `tests/README.md` |
+| 迁移的调用方 | `AGENTS.md` 删除检索顺序、可复用资产判定与五项保存门槛的复述，只保留权限、路径与高后果短提醒并指向权威来源。三个角色文件删除路径枚举与词表定义，保留各自输出契约、只读身份与高后果限制，并指向 pipeline 与证据约定。`experience-refinement.md` 的哈希算法改为指向运行参考。`content-completeness.md` 补上 quality-plan Schema 链接 |
+| 删除的重复实现 | 真值层级与状态词表此前在 AGENTS、pipeline、README、证据参考和角色文件中重复出现，现只在证据约定中定义一次。规范哈希算法此前在 pipeline 与经历参考中重复，现只在运行参考中定义一次。`AGENTS.md` 内两段近似的检索顺序表述合并为一句归属指引 |
+| 可执行约束 | `tests/validate.py` 新增 `RULE_OWNERS`、`OWNER_REFERENCES` 与 `SINGLE_DEFINITION_MARKERS` 三张表：校验权威来源仍声明其规则、每个引用规则的文档都能导航到权威来源、真值层级与哈希算法两类完整表述在全指令层各只出现一次。另新增指令文档链接可达性检查与文中工具入口存在性检查 |
+| 示例解耦 | README 的岗位示例改为结构化校验：匹配 `workspace/jobs/input/<名称>.md` 形式与两个示例小节，不再断言具体公司名、岗位名或示例路径。变异测试确认把示例公司改为其他名称后静态校验仍通过 |
+| 规则不丢失 | 对改动前十个指令文件抽取 71 个特征标识符（反引号术语、状态词、路径）逐一回扫，仅一处为正则切分产生的伪缺失，全部规则在新指令层中仍可检索到 |
+| 反向验证 | 变异测试确认新约束会失败：把真值层级复制进 `AGENTS.md` 报“规则只应出现一次”，删掉 `AGENTS.md` 指向证据约定的引用报“未指向规则权威来源”；链接检查当场发现并修正了 `content-completeness.md` 的相对路径层级错误 |
+| 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：88 项通过，2 项跳过。`python tests/validate.py` 通过 |
+| 未覆盖 | 无 JD、岗位定制、旧资产复用、冲突回问与单 Agent 待审五类合成任务的真实 Codex 路由与角色调用仍未实测，本批只固化指令边界与静态约束 |
