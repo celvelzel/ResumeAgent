@@ -19,7 +19,6 @@ def needs_cjk(text):
 def discover_font(text, font_path=None):
     """Try actual TrueType registration and every used codepoint, including TTC."""
     from reportlab.pdfbase.ttfonts import TTFont
-    from reportlab.pdfbase import pdfmetrics
     cjk = needs_cjk(text)
     windir = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts'
     if font_path:
@@ -56,7 +55,6 @@ def discover_font(text, font_path=None):
                 attempts.append({'path': str(path), 'reason': 'missing glyphs',
                                  'codepoints': [f'U+{c:04X}' for c in missing]})
                 continue
-            pdfmetrics.registerFont(font)
             family = font.face.familyName
             if isinstance(family, bytes):
                 family = family.decode('utf-8', errors='replace')
@@ -67,6 +65,18 @@ def discover_font(text, font_path=None):
             attempts.append({'path': str(path), 'reason': str(exc)})
     return {'status': 'UNAVAILABLE', 'cjk_required': cjk, 'attempts': attempts,
             'error': 'No usable font covers all selected text; supply --font with a TrueType font'}
+
+
+def register_font(font):
+    """Register the selected font with ReportLab so the writers can embed it."""
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    name = font['pdf_name']
+    try:
+        pdfmetrics.getFont(name)
+    except KeyError:
+        pdfmetrics.registerFont(TTFont(name, font['path'], subfontIndex=0))
+    return name
 
 
 def preflight(text='', font_path=None, converter=None):

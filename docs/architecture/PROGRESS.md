@@ -33,9 +33,13 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 
 | 批次 | 提交 | 已验证 | 剩余条件 |
 | --- | --- | --- | --- |
-| 审计与计划 | 本文档所在计划提交 | 基线、依赖图、规则归属、兼容清单和任务顺序 | 后续实施待开始 |
-| G00 | 待实施 | 初始静态校验、40 项回归与预检已通过 | 冻结有明确外部调用方的公开行为，补最小对照用例 |
-| G01–G07 | 待实施 | 见任务池 | 按批次验收并记录实际迁移 |
+| 审计与计划 | `1a6d938` | 基线、依赖图、规则归属、兼容清单和任务顺序 | 无 |
+| G00 | `9641458` | 公开行为冻结、静态校验与回归 | 无 |
+| G01 | `152c17f` | 引用遍历与 Schema 校验单一所有者 | 无 |
+| G02 | `85d21f0` | 路径、配对命名与审计时间单一所有者 | 无 |
+| G03 | `f131817` | 运行状态、失效规则与缓存登记 | 无 |
+| G04 | 本批提交 | 呈现层拆分、模板文案单一来源、字体注册边界 | 无 |
+| G05–G07 | 待实施 | 见任务池 | 按批次验收并记录实际迁移 |
 
 ## 2026-12-01 · G00 建立契约基线
 
@@ -88,3 +92,16 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 缓存依赖 | 缓存登记复用 G02 的配对路径约定。复用资产的回执必须先注册为输入并纳入依赖，否则拒绝登记 |
 | 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：81 项通过，2 项跳过。`python tests/validate.py` 通过。新增 `tests/test_run_state.py` 9 项，覆盖失效表、指标记录、刷新落盘、旧 manifest 与回执依赖 |
 | 未覆盖 | 真实 Codex 续跑与视觉验收仍未实测；异常锁恢复仍按现有流程由人检查 |
+
+## 2026-12-01 · G04 拆分呈现层并收口模板文案
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 新增所有者 | `scripts/templates.py` 成为模板设置、段落类型与文案词表的唯一所有者；`scripts/presentation/` 成为呈现层适配器包，`text_layout.py` 持有断行与纯文本检查，`pdf_format.py` 持有 PDF 写出与审计，`docx_format.py` 持有 DOCX 写出，`__init__.py` 持有预览水印常量 |
+| 迁移的调用方 | `scripts/render_resume.py` 从 436 行缩为 140 行入口，只保留 `document_blocks`、`render_resume` 与 `main`；PDF、DOCX、文本处理全部改为消费呈现层模块 |
+| 删除的重复实现 | 代码中重复的段落文案字典已删除，文案改为从内置模板 JSON 读取。段落类型枚举改为从 `schemas/resume-draft.schema.json` 的 `kind` 枚举读取，不再在 Python 侧另写一份 |
+| 内置模板清单 | 内置模板 ID 改为从 `templates/` 目录派生，新增模板文件即自动成为内置模板，不再需要同步维护代码中的白名单 |
+| 字体注册边界 | 字体发现不再隐式注册 ReportLab 全局字体表，改为在导出前由渲染器显式调用 `register_font`。发现阶段仍构造真实 `TTFont` 校验字形覆盖，注册使用同一 `subfontIndex=0`，渲染结果不变 |
+| 迁移保真 | PDF 写出、DOCX 写出与 PDF 审计三段代码按原样搬迁，仅改函数名与常量引用；差异比对确认无其他改动 |
+| 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：88 项通过，2 项跳过。`python tests/validate.py` 通过。新增 `tests/test_templates.py` 7 项，覆盖文案单一来源、段落类型来源、模板清单来源、外来文案拒绝与字体注册边界 |
+| 未覆盖 | 真实 Codex 路由、独立审查、PDF 与 DOCX 页面视觉验收仍未实测；本批只改变可执行边界 |
