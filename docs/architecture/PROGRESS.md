@@ -180,3 +180,14 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 参考可达规则 | `tests/validate.py` 新增 `reference_reachability_check()`：每份参考文档都必须被所属 Skill 或同级参考链接。变异测试确认同时去掉两处链接后立即报错 |
 | 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：114 项通过，2 项跳过。`python tests/validate.py` 通过 |
 | 未覆盖 | 真实 Codex 路由、独立审查、逐页视觉验收与 CI 远端运行仍未实测 |
+
+## 2026-12-01 · G09 复杂度治理与最终熵扫描
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 全局熵扫描 | 对 `scripts/` 做 AST 扫描：跨模块完全相同的函数体只剩一处，两个 CLI 入口里各有一行 `read` 辅助（读 JSON 或返回空）。这是命令行入口的局部惯用法，为它新增共享函数只会多一层转发，按"不过度抽象"保留原样。公开名称无"定义后从未被引用"的死代码 |
+| 复杂度热点 | 统计函数长度与分支数后确认：`write_pdf` 127 行、`write_docx` 133 行属格式引擎本身，按 D04 保留为两个独立深模块，不再拆分；`validate_job` 74 行已由 `_schema`、`_index`、`_hash`、`_review` 分担；真正需要治理的是 `check_quality`（82 行、26 个分支） |
+| 内容质量重构 | `check_quality` 拆为三个内部步骤：`_plan_annotations` 校验并索引标注计划、`_entry_hints` 产出条目级提示、`_bullet_hints` 产出 bullet 级提示，外层只负责编排。不新增模块、不新增公开接口、不改变报告结构 |
+| 等价性验证 | 用重构前的实现与重构后的实现对同一合成数据分别求值，比较完整 JSON 报告：英文、中文、多个条目数、含标注计划与不含标注计划共五组，报告逐字节相同。临时脚本已删除 |
+| 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：114 项通过，2 项跳过。`python tests/validate.py` 通过 |
+| 未覆盖 | 真实 Codex 路由、独立审查、逐页视觉验收与 CI 远端运行仍未实测 |
