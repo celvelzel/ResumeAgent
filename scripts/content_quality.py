@@ -3,23 +3,11 @@ import argparse
 import json
 import re
 import sys
-from pathlib import Path
-import jsonschema
 from scripts.artifact_utils import (
-    ArtifactValidationError, ROOT, load_json, validate_job, ensure_output_path,
+    ArtifactValidationError, ensure_output_path, load_json, validate_job,
 )
-
-
-def evidence_ids(value):
-    if isinstance(value, dict):
-        for key, child in value.items():
-            if key == 'evidence_ids':
-                yield from child
-            else:
-                yield from evidence_ids(child)
-    elif isinstance(value, list):
-        for child in value:
-            yield from evidence_ids(child)
+from scripts.document_model import claim_ids, document_entries, document_references, evidence_ids
+from scripts.schema_registry import check_schema
 
 
 def check_quality(draft, catalog, plan=None):
@@ -27,15 +15,16 @@ def check_quality(draft, catalog, plan=None):
     if not validation['valid'] or draft.get('schema_version') != 2:
         raise ArtifactValidationError('Quality check needs a valid v2 draft: ' + '; '.join(validation['errors']))
     claims = {c['id']: c for c in draft['claims']}
-    entries = {e['id']: e for s in draft['document']['sections']
-               if s['kind'] in ('projects', 'experience') for e in s['entries']}
-    bullet_ids = {cid for e in entries.values() for cid in e.get('bullet_claim_ids', [])}
+    entries = {entry['id']: entry for _, entry in document_entries(draft['document'],
+                                                                  kinds=('projects', 'experience'))}
+    bullet_ids = {reference.claim_id for reference in document_references(draft['document'])
+                  if reference.role == 'bullet' and reference.entry_id in entries}
     verified = {e['id'] for e in catalog['evidence']
                 if e['status'] == 'VERIFIED' and e['source_type'] != 'USER_REQUEST'}
     errors, warnings = [], []
     entry_plans, bullet_plans = {}, {}
     if plan is not None:
-        jsonschema.validate(plan, load_json(ROOT / 'schemas/quality-plan.schema.json'))
+        check_schema(plan, 'quality-plan')
         if plan['draft_content_sha256'] != draft['content_sha256']:
             raise ArtifactValidationError('Quality annotations refer to a different draft hash')
         for rows, key, index, allowed in (
@@ -55,9 +44,7 @@ def check_quality(draft, catalog, plan=None):
                     errors.append('Bullet elements must cite evidence already attached to its claim: ' + rid)
     entry_reports, bullet_reports = [], []
     for eid, entry in entries.items():
-        cids = [v for k, v in entry.items() if k.endswith('_claim_id')]
-        cids += [cid for k, ids in entry.items() if k.endswith('_claim_ids') for cid in ids]
-        used = {ref for cid in cids for ref in evidence_ids(claims[cid])}
+        used = {ref for cid in claim_ids(entry) for ref in evidence_ids(claims[cid])}
         annotation = entry_plans.get(eid)
         if annotation:
             missing = sorted(set(annotation['important_evidence_ids']) - used)
@@ -122,7 +109,7 @@ def main(argv=None):
             json.dump(result, stream, ensure_ascii=False, indent=2)
         print(json.dumps(result, ensure_ascii=True))
         return 0 if result['valid'] else 1
-    except (OSError, ValueError, TypeError, KeyError, jsonschema.ValidationError) as exc:
+    except (OSError, ValueError, TypeError, KeyError) as exc:
         print(json.dumps({'valid': False, 'errors': [str(exc)]}))
         return 2
 

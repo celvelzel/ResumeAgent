@@ -2,9 +2,8 @@
 import hashlib
 import json
 from pathlib import Path
-import jsonschema
-
-ROOT = Path(__file__).resolve().parents[1]
+from scripts.document_model import claim_ids, evidence_ids
+from scripts.schema_registry import ROOT, SchemaValidationError, check_schema
 
 class ArtifactValidationError(ValueError):
     """Artifact cannot safely cross the requested validation gate."""
@@ -36,24 +35,10 @@ def ensure_output_path(path):
     return resolved
 
 def _schema(value, name, errors):
-    schema = json.loads((ROOT / 'schemas' / (name + '.schema.json')).read_text(encoding='utf-8'))
-    for error in jsonschema.Draft202012Validator(schema, format_checker=jsonschema.FormatChecker()).iter_errors(value):
-        errors.append(f'{name}:{"/".join(map(str, error.path))}: {error.message}')
-
-def _refs(value, suffix='evidence_ids'):
-    if isinstance(value, dict):
-        for key, child in value.items():
-            if key == suffix and isinstance(child, list):
-                yield from child
-            elif suffix == 'claim_id' and key.endswith('_claim_id'):
-                yield child
-            elif suffix == 'claim_id' and key.endswith('_claim_ids') and isinstance(child, list):
-                yield from child
-            else:
-                yield from _refs(child, suffix)
-    elif isinstance(value, list):
-        for child in value:
-            yield from _refs(child, suffix)
+    try:
+        check_schema(value, name)
+    except SchemaValidationError as exc:
+        errors.extend(exc.violations)
 
 def _index(records, errors, label):
     result = {}
@@ -152,7 +137,7 @@ def validate_job(draft, catalog=None, evidence_map=None, review=None, require_pa
         if (draft.get('schema_version') == 2 and claim.get('claim_type', 'FACT') != 'FACT' and
                 claim['id'] != draft['document']['header'].get('subtitle_claim_id')):
             errors.append('Non-factual display intent is allowed only in the header subtitle')
-        for rid in _refs(claim):
+        for rid in evidence_ids(claim):
             fact = records.get(rid)
             if not fact or fact.get('status') != 'VERIFIED':
                 errors.append(f'unverified or unknown evidence: {rid}')
@@ -164,12 +149,12 @@ def validate_job(draft, catalog=None, evidence_map=None, review=None, require_pa
         _index(doc['sections'], errors, 'section')
         entries = [e for s in doc['sections'] for e in s['entries']]
         _index(entries, errors, 'entry')
-        rendered = list(_refs(doc, 'claim_id'))
+        rendered = list(claim_ids(doc))
         if len(rendered) != len(set(rendered)):
             errors.append('document claim referenced more than once')
         if set(rendered) != set(claims):
             errors.append('document references must cover every claim exactly once')
-        if any(not list(_refs(e, 'claim_id')) for e in entries):
+        if any(not list(claim_ids(e)) for e in entries):
             errors.append('empty document entry')
     snapshot_binding = True
     if draft.get('schema_version') == 2 and review is not None:
@@ -196,7 +181,7 @@ def validate_refinement(asset, receipt=None, require_pass=False):
     if set(asset['source_evidence_ids']) != {x['id'] for x in asset['source_evidence']}:
         errors.append('source evidence ids do not match source records')
     unresolved = {x['id'] for x in asset['unresolved_items']}
-    for rid in list(_refs(asset)) + asset['identity_evidence_ids'] + asset['source_evidence_ids']:
+    for rid in list(evidence_ids(asset)) + asset['identity_evidence_ids'] + asset['source_evidence_ids']:
         if rid not in records or rid in unresolved:
             errors.append(f'unknown or unresolved evidence: {rid}')
     if any(x['blocking'] for x in asset['unresolved_items']):

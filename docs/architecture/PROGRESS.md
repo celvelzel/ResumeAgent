@@ -50,3 +50,15 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：53 项通过，2 项跳过。`python tests/validate.py` 通过 |
 | 环境限制 | 两项 junction 回归在当前沙箱内因 `mklink /J` 被拒绝而失败，且在未修改的 `master` worktree 同样失败，确认与本次改动无关。测试改为在环境无法创建目录链接时显式跳过并说明原因，在允许 junction 的机器上仍执行断言 |
 | 未覆盖 | 真实 Codex 路由、独立审查、PDF 与 DOCX 页面视觉验收仍未实测；本批只冻结可执行边界 |
+
+## 2026-12-01 · G01 收口证据引用与审查合同
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 新增领域模块 | `scripts/document_model.py` 成为引用遍历的唯一所有者：`evidence_ids`、`claim_ids`、`document_references`、`document_entries`。`scripts/schema_registry.py` 成为 Schema 校验的唯一入口，统一使用 Draft 2020-12 与格式检查 |
+| 迁移的调用方 | `artifact_utils` 的 `_refs` 与 `_schema`、`content_quality` 的本地 `evidence_ids` 与直接 `jsonschema.validate`、`render_resume.document_blocks` 全部改为消费共享模块。旧实现已删除，仓库内不再有第二份证据或 claim 遍历 |
+| 保留的契约 | Schema 违规消息格式仍为 `名称:路径: 说明`，每条违规一条错误；质量计划的非法输入仍以读取错误结束并返回退出码 2；校验结果仍区分 `valid`、`binding_valid` 与 `can_finalize`；v1 旧映射、v2 显式 claim ID 与外层哈希编码原样运行 |
+| 渲染语义 | 标题与日期仍按每个条目合并为一个 `title_date` 块。补充了“前一条目只有标题、后一条目只有日期”不会串块的断言 |
+| 行为说明 | Schema 文件读取改由 `schema_registry` 持有仓库根路径，`scripts.artifact_utils.ROOT` 的补丁不再改变 Schema 查找位置。现有用例中只有目录链接与持久化目标测试修改该常量，且都在 Schema 校验之前或之后各自生效，回归结果未变 |
+| 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：63 项通过，2 项跳过。`python tests/validate.py` 通过。新增 `tests/test_document_model.py` 10 项 |
+| 未覆盖 | 真实 Codex 路由、独立审查与逐页视觉验收仍未实测；本批只改变可执行边界 |

@@ -11,6 +11,7 @@ import tempfile
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.artifact_utils import ArtifactValidationError, canonical_hash, validate_job, load_json, ensure_output_path
+from scripts.document_model import document_references
 from scripts.preflight import preflight
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,28 +59,30 @@ def load_template(template):
 def document_blocks(draft, settings):
     """One common ordered stream for both formats; IDs, never array positions."""
     claims = {item['id']: item['text'] for item in draft['claims']}
-    def block(role, ids, **extra):
-        return {'role': role, 'claims': [{'id': cid, 'text': claims[cid]} for cid in ids], **extra}
-    header = draft['document']['header']
-    blocks = [block('name', [header['name_claim_id']])]
-    if header.get('subtitle_claim_id'):
-        blocks.append(block('subtitle', [header['subtitle_claim_id']]))
-    for cid in header['contact_claim_ids']:
-        blocks.append(block('contact', [cid]))
-    for section in draft['document']['sections']:
-        blocks.append({'role': 'section', 'claims': [], 'text': settings['labels'][section['kind']],
-                       'section_id': section['id']})
-        for entry in section['entries']:
-            ids = [entry[k] for k in ('title_claim_id', 'date_claim_id') if entry.get(k)]
-            if ids:
-                blocks.append(block('title_date', ids, has_title=bool(entry.get('title_claim_id')),
-                                    has_date=bool(entry.get('date_claim_id')), entry_id=entry['id']))
-            if entry.get('context_claim_id'):
-                blocks.append(block('context', [entry['context_claim_id']], entry_id=entry['id']))
-            for cid in entry.get('detail_claim_ids', []):
-                blocks.append(block('detail', [cid], entry_id=entry['id']))
-            for cid in entry.get('bullet_claim_ids', []):
-                blocks.append(block('bullet', [cid], entry_id=entry['id']))
+    def claim_block(role, claim_id, **extra):
+        return {'role': role, 'claims': [{'id': claim_id, 'text': claims[claim_id]}], **extra}
+    blocks = []
+    for reference in document_references(draft['document']):
+        role = reference.role
+        if role == 'section':
+            blocks.append({'role': 'section', 'claims': [], 'text': settings['labels'][reference.section_kind],
+                           'section_id': reference.section_id})
+        elif role == 'title':
+            blocks.append(claim_block('title_date', reference.claim_id, has_title=True, has_date=False,
+                                      entry_id=reference.entry_id))
+        elif role == 'date':
+            previous = blocks[-1] if blocks else None
+            if (previous and previous['role'] == 'title_date' and previous['entry_id'] == reference.entry_id
+                    and not previous['has_date']):
+                previous['claims'].append({'id': reference.claim_id, 'text': claims[reference.claim_id]})
+                previous['has_date'] = True
+            else:
+                blocks.append(claim_block('title_date', reference.claim_id, has_title=False, has_date=True,
+                                          entry_id=reference.entry_id))
+        elif role in ('name', 'subtitle', 'contact'):
+            blocks.append(claim_block(role, reference.claim_id))
+        else:
+            blocks.append(claim_block(role, reference.claim_id, entry_id=reference.entry_id))
     return blocks
 
 
