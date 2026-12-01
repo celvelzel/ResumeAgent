@@ -121,7 +121,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
 ```
 
-静态校验检查角色注册、Skill 元数据及链接、Schema、合成证据策略案例、哈希绑定、私有工作区规则、规则归属和架构约束。CI 在 Windows 上以 Python 3.11 与 3.12 运行同一条命令。它不证明模型判断正确，也不代替在实际 Codex 任务中确认 Skill 发现、Agent 调用和独立审查。详见 [测试说明](tests/README.md)、[CI 与架构规则](docs/architecture/CI.md) 与 [验证报告](VALIDATION_REPORT.md)。
+静态校验检查角色注册、Skill 元数据及链接、Schema、合成证据策略案例、哈希绑定、私有工作区规则、规则归属和架构约束。CI 在 Windows 上以 Python 3.11 与 3.12 运行同一条命令。它不证明模型判断正确，也不代替在实际 Codex 任务中确认 Skill 发现、Agent 调用和独立审查。详见 [测试说明](tests/README.md)、[CI 与架构规则](docs/architecture/CI.md)、[维护走查与整体验收](docs/architecture/MAINTENANCE.md) 与 [验证报告](VALIDATION_REPORT.md)。
 
 ## 内容与排版工具
 

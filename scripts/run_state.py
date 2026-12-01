@@ -16,13 +16,27 @@ from scripts.artifact_utils import load_json
 
 STAGES = ('evidence', 'discovery', 'draft', 'quality', 'review', 'presentation', 'persist')
 
-
-INVALIDATION_RULES = (
-    'A changed or newly registered input invalidates evidence and every later stage.',
-    'A changed stage artifact invalidates that stage and every later stage.',
-    'Changed presentation artifacts invalidate presentation and later stages only, so the '
-    'text review is kept while visual acceptance must be redone.',
+# One table owns the invalidation rule. The command help and the runtime
+# reference both describe it, and tests/validate.py checks the reference
+# against this table.
+INVALIDATION_TABLE = (
+    {'change': 'A registered input file changed',
+     'stages': 'evidence and every later stage',
+     'rule': 'A changed or newly registered input invalidates evidence and every later stage.'},
+    {'change': 'A newly registered source was added',
+     'stages': 'evidence and every later stage',
+     'rule': 'A changed or newly registered input invalidates evidence and every later stage.'},
+    {'change': 'An evidence, draft, quality or review artifact changed',
+     'stages': 'that stage and every later stage',
+     'rule': 'A changed stage artifact invalidates that stage and every later stage.'},
+    {'change': 'A presentation artifact changed',
+     'stages': 'presentation and later stages only; the text review is kept, '
+               'visual acceptance must be redone',
+     'rule': 'Changed presentation artifacts invalidate presentation and later stages only, so '
+             'the text review is kept while visual acceptance must be redone.'},
 )
+
+INVALIDATION_RULES = tuple(dict.fromkeys(row['rule'] for row in INVALIDATION_TABLE))
 
 COMPLETION_RULE = (
     'A COMPLETE stage records its artifacts and their byte hashes. It does not mean the '

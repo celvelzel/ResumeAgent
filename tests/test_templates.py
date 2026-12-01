@@ -56,6 +56,21 @@ class TemplateVocabularyTests(unittest.TestCase):
         with self.assertRaises(ArtifactValidationError):
             load_template(broken)
 
+    def test_builtin_id_must_match_the_file_name(self):
+        import tempfile
+        from unittest.mock import patch
+        from scripts import templates
+        settings = dict(load_template('en-classic'))
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp) / 'templates'
+            directory.mkdir()
+            (directory / 'renamed-template.json').write_text(json.dumps(settings), encoding='utf-8')
+            with patch.object(templates, 'ROOT', Path(temp)):
+                templates.builtin_template_ids.cache_clear()
+                with self.assertRaisesRegex(ArtifactValidationError, 'file name'):
+                    templates.load_template('renamed-template')
+            templates.builtin_template_ids.cache_clear()
+
 
 class FontRegistrationTests(unittest.TestCase):
     def test_discovery_does_not_touch_global_state(self):

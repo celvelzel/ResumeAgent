@@ -146,3 +146,25 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 决策记录 | 新增 D10，记录遗留目录与历史文档的退役条件、需要用户确认的部分与防止回流的检查 |
 | 回归结果 | `python tests/validate.py` 通过。`python -m unittest discover -s tests -p "test_*.py"`：102 项通过，2 项跳过 |
 | 未覆盖 | 仓库外是否仍有读者依赖 `profile/`、`jobs/` 或三份根目录文档未经确认，按 D10 记为待确认事项 |
+
+## 2026-12-01 · G07b 兼容性双向读取
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 新增回归 | 新增 `tests/test_compatibility.py` 8 项，固定产品旧形态仍可读：v1 草稿配旧证据映射仍通过校验；v1 回执仍能绑定 v1 草稿；无版本字段的 reviewed pair 仍能加载；审计集合出现之前写下的旧 manifest 会被归一化而不是拒绝，并能继续更新与读回 |
+| 边界未松 | v1 草稿仍不能使用 v2 渲染器，v1 回执仍不能绑定 v2 草稿。旧数据可用不等于放宽约束 |
+| 往返一致 | 当前写入器产出的 manifest 重新读回后，指标、阶段状态与输入指纹保持同一含义；资产哈希与内容哈希在保存与重读后仍然一致 |
+| 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：110 项通过，2 项跳过。`python tests/validate.py` 通过 |
+| 未覆盖 | 真实历史产物未实测，只用合成旧形态复验；仓库外旧产物的实际分布未知 |
+
+## 2026-12-01 · G07c 维护走查与整体验收
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 场景一：新增模板 | 治理后新增内置模板只需新增 `templates/<id>.json` 一个文件，ID 列表从目录派生。走查发现真实缺陷：内置模板 `id` 可与文件名不一致，报告可能把两个 ID 显示成同一个。现要求内置模板 `id` 等于文件名，由 `scripts/templates.py` 校验、`tests/test_templates.py` 覆盖 |
+| 场景二：调整质量提示 | 治理前 bullet 数量范围与长度范围在代码和文档各写一份。现收进 `scripts/content_quality.py` 的 `BULLET_BUDGET` 与 `LENGTH_SOFT_RANGE`，文档保留镜像，由 `tests/validate.py` 的 `quality_hints_check()` 比对 |
+| 场景三：修改阶段失效 | 治理前命令帮助的规则句与参考文档表格各写一份。现由 `scripts/run_state.py` 的 `INVALIDATION_TABLE` 单独持有，命令帮助由它生成，文档表格保留镜像，由 `invalidation_table_check()` 比对 |
+| 镜像校验有效性 | 变异测试确认两项镜像校验都会失败：改写失效表的一行立即报错，把文档中的 2–4 改成 3–5 同样报错 |
+| 验收证据 | 新增 [维护走查与整体验收](MAINTENANCE.md)，逐条给出整体验收条件的证据与链接；[实施计划](IMPLEMENTATION_PLAN.md)的验收小节改为指向该证据 |
+| 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：111 项通过，2 项跳过。`python tests/validate.py` 通过 |
+| 未覆盖 | 真实 Codex 路由、独立审查、逐页视觉验收、CI 远端运行，以及仓库外对遗留目录与历史文档的依赖仍未确认 |

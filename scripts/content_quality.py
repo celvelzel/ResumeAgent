@@ -9,6 +9,11 @@ from scripts.artifact_utils import (
 from scripts.document_model import claim_ids, document_entries, document_references, evidence_ids
 from scripts.schema_registry import check_schema
 
+# The soft ranges this tool reports. The runtime reference mirrors these
+# numbers for readers; tests/validate.py checks the two stay equal.
+BULLET_BUDGET = {'primary': (2, 4), 'secondary': (1, 2)}
+LENGTH_SOFT_RANGE = {'zh-CN': (45, 95), 'en': (18, 38)}
+
 
 def check_quality(draft, catalog, plan=None):
     validation = validate_job(draft, catalog)
@@ -53,7 +58,7 @@ def check_quality(draft, catalog, plan=None):
                                  'evidence_ids': missing,
                                  'suggestion': 'Inspect these verified facts before shortening for the JD'})
             count = len(entry.get('bullet_claim_ids', []))
-            desired = (2, 4) if annotation['priority'] == 'primary' else (1, 2)
+            desired = BULLET_BUDGET[annotation['priority']]
             if not desired[0] <= count <= desired[1]:
                 warnings.append({'code': 'BULLET_BUDGET_HINT', 'entry_id': eid,
                                  'count': count, 'suggested_range': list(desired),
@@ -72,7 +77,7 @@ def check_quality(draft, catalog, plan=None):
         text = claims[cid]['text']
         cn = draft['document']['language'] == 'zh-CN'
         size = len(re.sub(r'\s+', '', text)) if cn else len(text.split())
-        limits = (45, 95) if cn else (18, 38)
+        limits = LENGTH_SOFT_RANGE[draft['document']['language']]
         annotation = bullet_plans.get(cid)
         elements = annotation['elements'] if annotation else {}
         complete = bool(elements.get('action') and elements.get('object') and

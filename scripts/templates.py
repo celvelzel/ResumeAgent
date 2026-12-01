@@ -28,12 +28,17 @@ def section_kinds():
 @lru_cache(maxsize=None)
 def builtin_template_ids():
     """The ids of the templates shipped in the templates directory."""
-    return tuple(sorted(path.stem for path in (ROOT / 'templates').glob('*.json')))
+    return tuple(sorted(path.stem for path in builtin_template_directory().glob('*.json')))
+
+
+def builtin_template_directory():
+    """The directory that holds the built-in templates."""
+    return ROOT / 'templates'
 
 
 def builtin_template_path(template_id):
     """File path of one built-in template."""
-    return ROOT / 'templates' / (template_id + '.json')
+    return builtin_template_directory() / (template_id + '.json')
 
 
 def builtin_labels(language):
@@ -56,6 +61,11 @@ def load_template(template):
                 raise ArtifactValidationError('Unknown template')
             path = builtin_template_path(template)
         settings = load_json(path)
+        # A built-in template is identified by its file name; the report shows
+        # the id, so the two must not drift apart.
+        if path.resolve().parent == builtin_template_directory().resolve():
+            if settings.get('id') != path.stem:
+                raise ArtifactValidationError('Template id must match its file name')
     if set(settings) != REQUIRED_SETTINGS or settings['language'] not in ('zh-CN', 'en') or settings['page'] != 'A4':
         raise ArtifactValidationError('Invalid template settings')
     for key in POSITIVE_SETTINGS:

@@ -364,6 +364,32 @@ def legacy_path_check():
         found = pattern.search(text)
         require(found is None, f"retired directory referenced in {name}: {found.group(0) if found else ''}")
 
+def invalidation_table_check():
+    """The runtime reference states the same invalidation table as the code."""
+    from scripts.run_state import INVALIDATION_TABLE
+    reference = (ROOT / ".agents/skills/resume-pipeline/references/runtime-operations.md")
+    text = reference.read_text(encoding="utf-8")
+    for row in INVALIDATION_TABLE:
+        require(f"| {row['change']} | {row['stages']} |" in text,
+                f"runtime reference states the invalidation rule: {row['change']}")
+
+def quality_hints_check():
+    """The documented content-quality ranges equal the ranges the tool reports."""
+    from scripts.content_quality import BULLET_BUDGET, LENGTH_SOFT_RANGE
+    reference = (ROOT / ".agents/skills/resume-pipeline/references/content-completeness.md")
+    sentences = [part.strip() for part in re.split(r"(?<=[.。])\s+", reference.read_text(encoding="utf-8"))]
+
+    def ranges(sentence):
+        return [(int(low), int(high)) for low, high in re.findall(r"(\d+)\s*[–—-]\s*(\d+)", sentence)]
+
+    bullet = next((s for s in sentences if "distinct bullets" in s), "")
+    length = next((s for s in sentences if "soft diagnostics" in s), "")
+    require(bullet and length, "documented content-quality ranges present")
+    require(ranges(bullet) == [BULLET_BUDGET["primary"], BULLET_BUDGET["secondary"]],
+            "documented bullet budget equals the reported budget")
+    require(ranges(length) == [LENGTH_SOFT_RANGE["zh-CN"], LENGTH_SOFT_RANGE["en"]],
+            "documented length range equals the reported range")
+
 def instruction_contract_check():
     """Behavioural rules stay documented, now at their authoritative source."""
     texts = instruction_texts()
@@ -398,6 +424,7 @@ def main():
     config_check(); skills_check(); schema_check(); fixtures_check(); workspace_check()
     instruction_ownership_check(); instruction_contract_check(); instruction_link_check()
     referenced_entry_points_check(); architecture_check(); legacy_path_check()
+    invalidation_table_check(); quality_hints_check()
     print("PASS: configuration, Skills/links, schemas, Job Tailoring regression, refinement provenance and hash binding, persistence gates, contracts K-AA, workspace design, rule ownership, and architecture rules")
     print("NOTE: routing and reviewer behavior remain instruction-level contracts; static checks cannot establish semantic support, live discovery, or independent review.")
 if __name__ == "__main__":
