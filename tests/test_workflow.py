@@ -2,7 +2,6 @@
 import copy
 import json
 import os
-import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -14,21 +13,8 @@ from scripts.persist_refinement import persist_refinement
 from scripts.run_state import (
     STAGES, start_run, status, complete_stage, cache_index, cached_index, register_inputs,
 )
-from synthetic_data import refinement, resume_demo, review, seal
-
-
-def make_directory_link(link, target):
-    """Link a directory, skipping the test when the environment forbids links."""
-    if os.name == 'nt':
-        result = subprocess.run(['cmd','/c','mklink','/J',str(link),str(target)],
-                                capture_output=True, text=True)
-        if result.returncode:
-            raise unittest.SkipTest('directory junction unavailable: ' + (result.stderr or result.stdout).strip())
-    else:
-        try:
-            link.symlink_to(target, target_is_directory=True)
-        except OSError as exc:
-            raise unittest.SkipTest('directory symlink unavailable: ' + str(exc))
+from scripts.workspace_paths import is_within
+from synthetic_data import make_directory_link, refinement, resume_demo, review, seal
 
 
 def quality_plan(draft, catalog):
@@ -192,7 +178,7 @@ class PersistenceTests(unittest.TestCase):
         self.r=review(self.a,refinement=True);self.write_pair()
         result=self.persist()
         self.assertEqual((Path(result['backup_dir'])/'example.json').read_bytes(),original)
-        self.assertTrue(Path(result['backup_dir']).is_relative_to(self.root/'persistence-history'))
+        self.assertTrue(is_within(result['backup_dir'], self.root/'persistence-history'))
     def test_receipt_write_failure_rolls_back_pair_and_reader_lock(self):
         result=self.persist();target=Path(result['asset'])
         old=[target.read_bytes(),target.with_suffix('.review.json').read_bytes()]

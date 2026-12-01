@@ -1,6 +1,5 @@
 """Run state, invalidation rules and cache dependency contracts."""
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -9,6 +8,7 @@ import unittest
 
 from scripts.errors import ArtifactValidationError
 from scripts.run_state import STAGES, complete_stage, register_inputs, start_run, status
+from scripts.workspace_paths import same_path
 
 PYTHON = sys.executable
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,10 +30,6 @@ def run_cli(args):
     except json.JSONDecodeError:
         payload = result.stdout
     return result.returncode, payload
-
-
-def same_path(left, right):
-    return os.path.normcase(str(left)) == os.path.normcase(str(right))
 
 
 class RunStateTests(unittest.TestCase):

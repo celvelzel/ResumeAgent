@@ -1,6 +1,8 @@
 """Workspace path rules, reviewed-pair naming and persistence transaction contracts."""
 import ast
+import ctypes
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -11,8 +13,8 @@ from scripts.asset_pair import (asset_file_name, is_reviewed_asset, lock_path, l
 from scripts.errors import ArtifactValidationError
 from scripts.persist_refinement import persist_refinement
 from scripts.workspace_paths import (candidate_root, canonical_asset_root, ensure_output_path,
-                                     jd_input_root, protected_roots)
-from synthetic_data import refinement, review
+                                     is_within, jd_input_root, protected_roots, same_path)
+from synthetic_data import make_directory_link, refinement, review
 
 
 class PathRuleTests(unittest.TestCase):
@@ -28,6 +30,48 @@ class PathRuleTests(unittest.TestCase):
     def test_working_output_is_allowed_elsewhere(self):
         with tempfile.TemporaryDirectory() as temp:
             self.assertEqual(ensure_output_path(temp), Path(temp).resolve())
+
+
+class PathIdentityTests(unittest.TestCase):
+    """One location has one identity, however the caller spelled it."""
+
+    def short_name(self, path):
+        """The 8.3 name Windows may use for a directory, or the path itself."""
+        if os.name != 'nt':
+            return str(path)
+        buffer = ctypes.create_unicode_buffer(1024)
+        length = ctypes.windll.kernel32.GetShortPathNameW(str(path), buffer, len(buffer))
+        return buffer.value if length else str(path)
+
+    def test_a_relative_segment_does_not_change_the_identity(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.assertTrue(same_path(root / 'missing' / '..' / 'file.md', root / 'file.md'))
+            self.assertFalse(same_path(root / 'file.md', root / 'other.md'))
+
+    def test_an_eight_dot_three_name_is_the_same_location(self):
+        """Windows reports one directory under two names; both must resolve alike."""
+        with tempfile.TemporaryDirectory() as temp:
+            long_dir = Path(temp) / 'a-directory-name-long-enough-to-be-shortened'
+            long_dir.mkdir()
+            target = long_dir / 'file.md'
+            target.write_text('synthetic\n', encoding='utf-8')
+            short = self.short_name(long_dir)
+            if short.lower() == str(long_dir).lower():
+                self.skipTest('the volume does not produce 8.3 short names')
+            self.assertTrue(same_path(Path(short) / 'file.md', target))
+
+    def test_a_link_alias_resolves_to_the_same_location(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            target = root / 'target'
+            target.mkdir()
+            (target / 'file.md').write_text('synthetic\n', encoding='utf-8')
+            alias = root / 'alias'
+            make_directory_link(alias, target)
+            self.assertTrue(same_path(alias / 'file.md', target / 'file.md'))
+            self.assertTrue(is_within(alias / 'file.md', target))
+            self.assertFalse(is_within(alias / 'file.md', root / 'elsewhere'))
 
 
 class PairNamingTests(unittest.TestCase):

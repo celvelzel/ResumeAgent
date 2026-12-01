@@ -1,6 +1,5 @@
 """Older artifacts and older manifests still read, and new writes keep their meaning."""
 import json
-import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -10,6 +9,7 @@ from scripts.artifact_utils import (canonical_hash, load_reviewed_asset, validat
 from scripts.errors import ArtifactValidationError
 from scripts.render_resume import render_resume
 from scripts.run_state import STAGES, complete_stage, start_run, status
+from scripts.workspace_paths import canonical_path
 from synthetic_data import job, refinement, review, seal
 
 
@@ -114,8 +114,8 @@ class RoundTripTests(unittest.TestCase):
             self.assertEqual(stored['metrics']['rewrite_rounds'], 2)
             self.assertEqual(stored['metrics']['token_usage'], 120)
             self.assertEqual(stored['stages']['evidence']['state'], 'COMPLETE')
-            recorded = {os.path.normcase(name) for name in stored['inputs']}
-            self.assertIn(os.path.normcase(str(source)), recorded)
+            recorded = {canonical_path(name) for name in stored['inputs']}
+            self.assertIn(canonical_path(source), recorded)
 
     def test_hash_binding_survives_a_save_and_reload(self):
         asset = refinement()

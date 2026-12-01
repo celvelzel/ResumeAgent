@@ -1,9 +1,26 @@
-"""Synthetic artifacts only; no private workspace reads."""
+"""Synthetic artifacts and filesystem fixtures only; no private workspace reads."""
+import os
+import subprocess
+import unittest
+
 from scripts.artifact_utils import canonical_hash
 
 def seal(value):
     value['content_sha256'] = canonical_hash(value)
     return value
+
+def make_directory_link(link, target):
+    """Link a directory, skipping the test when the environment forbids links."""
+    if os.name == 'nt':
+        result = subprocess.run(['cmd','/c','mklink','/J',str(link),str(target)],
+                                capture_output=True, text=True)
+        if result.returncode:
+            raise unittest.SkipTest('directory junction unavailable: ' + (result.stderr or result.stdout).strip())
+    else:
+        try:
+            link.symlink_to(target, target_is_directory=True)
+        except OSError as exc:
+            raise unittest.SkipTest('directory symlink unavailable: ' + str(exc))
 
 def job():
     catalog = {'schema_version':1,'evidence':[{'id':'E-1','status':'VERIFIED','source_type':'RAW_SOURCE','fact':'Example Person','source_file':'synthetic.md','source_location':'line 1','quote':'Example Person'}]}

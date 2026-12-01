@@ -11,7 +11,7 @@ from scripts.asset_pair import asset_file_name, lock_path, receipt_file_name
 from scripts.clock import timestamp
 from scripts.errors import ArtifactValidationError
 from scripts.workspace_paths import (candidate_root, canonical_asset_root, ensure_output_path,
-                                     jd_input_root)
+                                     is_within, jd_input_root, same_path)
 
 
 def _write(path, data):
@@ -36,18 +36,19 @@ def persist_refinement(asset_path, review_path, candidate_dir=None, independent_
     slug = asset['experience_id']
     if not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', slug):
         raise ArtifactValidationError('Experience ID must be a safe lowercase filename slug')
-    canonical_path = canonical_asset_root()
-    directory = Path(candidate_dir or canonical_path).resolve()
-    canonical = canonical_path.resolve()
-    if directory == canonical and canonical != canonical_path.absolute():
+    canonical_dir = canonical_asset_root()
+    directory = Path(candidate_dir or canonical_dir).resolve()
+    canonical = canonical_dir.resolve()
+    # Resolved and absolute spellings differ only when the directory is a link.
+    if same_path(directory, canonical) and canonical != canonical_dir.absolute():
         raise ArtifactValidationError('Canonical asset directory is redirected; use an explicit safe output location')
-    if ((directory.is_relative_to(candidate_root().resolve()) and directory != canonical)
-            or directory.is_relative_to(jd_input_root().resolve())):
+    if ((is_within(directory, candidate_root()) and not same_path(directory, canonical))
+            or is_within(directory, jd_input_root())):
         raise ArtifactValidationError('Persistence target cannot overwrite raw candidate or JD inputs')
     history = ensure_output_path(asset_path.parent / 'persistence-history')
     targets = [directory / asset_file_name(slug), directory / receipt_file_name(slug)]
     for target in targets:
-        if target.resolve().parent != directory:
+        if not same_path(target.resolve().parent, directory):
             raise ArtifactValidationError('Canonical target escapes asset directory')
     directory.mkdir(parents=True, exist_ok=True)
     lock = lock_path(directory, slug)

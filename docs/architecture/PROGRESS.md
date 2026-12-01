@@ -203,3 +203,16 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 防回归 | `tests/validate.py` 的 `legacy_path_check` 继续生效。现在这两个路径在仓库中已不存在，任何重新引用都是指向空路径的硬错误 |
 | 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：114 项全部通过，无跳过（此前受沙箱限制跳过的两个 junction 用例本轮在完整权限环境下已实际执行）。`python tests/validate.py` 通过 |
 | 未覆盖 | 仓库外是否仍有读者依赖三份根目录历史文档仍未确认；`profile/`、`jobs/` 的删除仅覆盖仓库内的引用，仓库外的本地副本不受本次改动影响 |
+
+## 2026-12-01 · G11 修复远端 CI 暴露的路径身份缺陷
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 远端发现 | 治理分支推送后，GitHub Actions 首次运行即失败：Python 3.11 与 3.12 两个 job 的"合成回归"步骤各失败 3 项；依赖安装、中文字体能力、静态合同三步全部通过。本地 114 项全绿，说明这个缺陷只在真实远端环境暴露 |
+| 根因 | 三项失败同一根因：Windows 临时目录在远端以 8.3 短名 `C:\Users\RUNNER~1\...` 出现，而产品代码统一用 `Path.resolve()` 记录长名 `C:\Users\runneradmin\...`。测试用 `os.path.normcase` 裸字符串比较，把同一个目录当成两个不同路径。受影响的是输入变更检测、清单输入回读和备份目录归属判断 |
+| 修复 | 路径身份比较收口到 `scripts/workspace_paths.py`：`canonical_path` 给出唯一规范写法，`same_path` 判断同一位置，`is_within` 判断包含关系。`ensure_output_path` 与 `persist_refinement` 的路径比较改用同一实现，不再各自拼 `is_relative_to` |
+| 保留的边界 | `persist_refinement` 中"规范资产目录被链接重定向"的检查仍比较解析后与绝对路径两种写法。它要检测的正是重定向，改用同一规范写法会让这个检查恒为假 |
+| 回归测试 | 新增 `tests/test_workspace_paths.py` 的 `PathIdentityTests`：相对段、junction 别名、8.3 短名三种写法都必须得到同一身份。变异测试确认把 `canonical_path` 改回不解析的字符串比较后三项立即失败，恢复后全绿 |
+| 辅助归位 | `make_directory_link` 从 `tests/test_workflow.py` 移到共享夹具模块 `tests/synthetic_data.py`，两个测试文件不再各写一份 junction 建立逻辑 |
+| 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：117 项通过。`python tests/validate.py` 通过。`python -m scripts.preflight --text "简历 Resume"` 报告 `ready: true` |
+| 未覆盖 | 修复只覆盖仓库内的路径比较实现。仓库外若另有自建的同名比较逻辑，CI 无法约束 |
