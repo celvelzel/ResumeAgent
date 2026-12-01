@@ -44,6 +44,12 @@
 
 `windows-latest` 默认既没有 Poppler 也没有 LibreOffice，两者都由流水线补装且步骤 `continue-on-error`。LibreOffice 装不上时视觉 job 仍会成功，但通过的是降级契约：报告必须如实记录没有转换器，DOCX 保持未验证。
 
+### 试用工作流：Portability trial
+
+`.github/workflows/portability-trial.yml` 在 `ubuntu-latest` 上跑同样的依赖、能力报告、静态合同与合成回归。它是试用，不是支持承诺：不在必过名单，不拦截合并，只在 PR 与手动触发时运行。维护者据此决定第二个平台是否进入支持矩阵（D13）。
+
+试用自己也有两条纪律：Python 版本在所有触发方式下都用同一个固定值（只有手动输入的版本会生效，PR 触发曾用掉运行器自带的解释器），以及运行器必须先装上覆盖中文字形的字体（否则渲染断言会跳过，试用就什么也没证明）。2026-12-01 的试用结果：Linux + Python 3.12，132 项中 131 项执行通过，1 项按平台跳过（8.3 短名只存在于 Windows 卷）。
+
 ## 远端必过
 
 `main` 已启用分支保护（D06、D11）：必过检查是 `Windows, Python 3.11`、`Windows, Python 3.12` 与 `Windows, visual pipeline`，strict 要求分支先与 `main` 同步，必须开 PR，禁止强推与删除分支。管理员不受约束，批准数为 0，单人维护的仓库不会把自己锁死。
