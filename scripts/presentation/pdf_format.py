@@ -132,31 +132,49 @@ def write_pdf(path, blocks, settings, font, preview):
     return {'placements': placements, 'page_usage': page_usage, 'warnings': warnings,
             'page_count': page, 'content_bounds': [margin, bottom, page_width - margin, top]}
 
-def audit_pdf(path, blocks, layout, settings):
-    from pypdf import PdfReader
-    import pdfplumber
-    reader = PdfReader(str(path))
+def extracted_text(reader, content_bounds=None):
+    """The text of a PDF in reading order.
+
+    With content bounds, only text inside that area is taken, which drops the
+    page header and footer the writer draws outside the content area.
+    """
     extracted = []
     for page in reader.pages:
         def visitor(text, cm, tm, font_dict, font_size):
+            inside = content_bounds is None or content_bounds[1] - 14 <= tm[5] <= content_bounds[3]
             # Exclude our out-of-content header/footer decorations, especially when
             # one long claim crosses pages. They must not break its text coverage.
-            bullet_decoration = text.strip() == '-' and abs(tm[4] - layout['content_bounds'][0] - 2) < .1
-            if not bullet_decoration and layout['content_bounds'][1] - 14 <= tm[5] <= layout['content_bounds'][3]:
+            bullet_decoration = (content_bounds is not None and text.strip() == '-'
+                                  and abs(tm[4] - content_bounds[0] - 2) < .1)
+            if inside and not bullet_decoration:
                 extracted.append(text)
         page.extract_text(visitor_text=visitor)
-    text = normalized_text(''.join(extracted))
+    return ''.join(extracted)
+
+
+def ordered_coverage(blocks, text):
+    """Which claim texts the rendered text contains, and in which order."""
     cursor = 0
     missing = []
     ordered = []
     for block in blocks:
         for claim in block['claims']:
-            at = text.find(normalized_text(claim['text']), cursor)
+            wanted = normalized_text(claim['text'])
+            at = text.find(wanted, cursor)
             if at < 0:
                 missing.append(claim['id'])
             else:
                 ordered.append(claim['id'])
-                cursor = at + len(normalized_text(claim['text']))
+                cursor = at + len(wanted)
+    return missing, ordered
+
+
+def audit_pdf(path, blocks, layout, settings):
+    from pypdf import PdfReader
+    import pdfplumber
+    reader = PdfReader(str(path))
+    text = normalized_text(extracted_text(reader, layout['content_bounds']))
+    missing, ordered = ordered_coverage(blocks, text)
     bounds_violations = []
     overlaps = []
     sizes = []
@@ -201,3 +219,5 @@ def audit_pdf(path, blocks, layout, settings):
                                  'method': 'measured drawn-line rectangles; not visual proof'},
             'page_usage': layout['page_usage'], 'warnings': warnings,
             'visual_qa': {'status': 'UNVERIFIED', 'reason': 'PNG pages require human inspection'}}
+
+

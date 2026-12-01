@@ -15,6 +15,8 @@
 | G06 CI 与模块约束 | P1 / M | G00 可启用基础 CI，边界校验跟随 G01–G05 | 已完成 | CI、架构检查、验证文档 |
 | G07 收敛和兼容复查 | P2 / M | 依赖对应前序项；待决项可单独保留 | 已完成 | 调用盘点、历史索引、最终验收记录 |
 | G10 遗留目录退役 | P2 / S | G07 | 已完成 | 顶层 `profile/`、`jobs/`、`.gitignore` 旧忽略规则 |
+| G11 路径身份归一 | P1 / S | 无 | 已完成 | `workspace_paths`、`persist_refinement`、路径相关测试 |
+| G12 视觉能力增强 | P1 / M | G04 | 已完成 | `scripts/presentation/`、`render_resume`、排版测试与指令文档 |
 
 ## G00 · 固定真实入口与旧数据
 

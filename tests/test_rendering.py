@@ -12,7 +12,7 @@ from scripts.errors import ArtifactValidationError
 from scripts.render_resume import render_resume, document_blocks
 from scripts.preflight import preflight, discover_font
 from scripts.templates import load_template
-from synthetic_data import resume_demo, job, review, seal
+from synthetic_data import resume_demo, job, review, seal, write_fake_converter
 
 # Exporting needs a font that covers the sample text. A host without one cannot
 # run these assertions at all, so say so instead of reporting a false failure.
@@ -152,6 +152,69 @@ class RenderingTests(unittest.TestCase):
         title_page=next(i for i,text in enumerate(pages) if 'Synthetic project title' in text)
         self.assertEqual(heading_page,title_page)
         self.assert_passed(self.report())
+
+
+class VisualAcceptanceTests(unittest.TestCase):
+    """The DOCX gets a layout estimate always, and real pages when a converter is named."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.output = self.root / 'out'
+    def tearDown(self):
+        self.temp.cleanup()
+    def report(self):
+        return json.loads((self.output / 'presentation-report.json').read_text(encoding='utf-8'))
+
+    @requires_font
+    def test_layout_audit_estimates_without_a_converter(self):
+        d,c=resume_demo()
+        render_resume(d,c,self.output,review=review(d,'PENDING',catalog=c),preview=True)
+        report=self.report();audit=report['formats']['docx']['layout_audit']
+        self.assertEqual(audit['status'],'PASS')
+        self.assertEqual(audit['estimated_pages'],report['formats']['pdf']['page_count'])
+        self.assertFalse(audit['page_budget_exceeded'])
+        self.assertIn('not a render',audit['method_note'])
+        self.assertEqual(report['formats']['docx']['visual_qa']['status'],'UNVERIFIED')
+        self.assertFalse(report['delivery_ready'])
+
+    @requires_font
+    def test_layout_audit_flags_a_document_over_the_page_budget(self):
+        d,c=resume_demo(entry_count=7,bullets_per_entry=5)
+        render_resume(d,c,self.output,review=review(d,'PENDING',catalog=c),preview=True)
+        audit=self.report()['formats']['docx']['layout_audit']
+        self.assertEqual(audit['status'],'ATTENTION')
+        self.assertTrue(audit['page_budget_exceeded'])
+        self.assertGreater(audit['estimated_pages'],1)
+        self.assertIn('page budget',audit['warnings'][0])
+
+    @requires_font
+    def test_a_configured_converter_renders_and_checks_the_pages(self):
+        d,c=resume_demo()
+        converter=write_fake_converter(self.root)
+        render_resume(d,c,self.output,review=review(d,'PENDING',catalog=c),preview=True,
+                      converter=str(converter))
+        report=self.report();docx=report['formats']['docx']
+        self.assertEqual(docx['visual_qa']['status'],'RENDERED')
+        self.assertEqual(docx['visual_qa']['page_count'],1)
+        self.assertTrue(docx['render_audit']['coverage']['passed'])
+        self.assertTrue(docx['render_audit']['bounds']['passed'])
+        self.assertEqual(docx['render_audit']['coverage']['missing_claim_ids'],[])
+        self.assertEqual(report['files']['docx_pdf'],'resume-preview-docx.pdf')
+        self.assertEqual(len(report['files']['docx_pngs']),1)
+        self.assertTrue(report['files']['docx_pngs'][0].startswith('resume-preview-docx-page-'))
+        self.assertTrue((self.output/'resume-preview-docx.pdf').is_file())
+        self.assertFalse(report['delivery_ready'])
+
+    @requires_font
+    def test_a_broken_converter_stops_the_export(self):
+        d,c=resume_demo()
+        broken=self.root/'broken.py'
+        broken.write_text('import sys\nsys.exit(3)\n',encoding='utf-8')
+        with self.assertRaises(ArtifactValidationError):
+            render_resume(d,c,self.output,review=review(d,'PENDING',catalog=c),preview=True,
+                          converter=str(broken))
+        self.assertFalse(self.output.exists())
 
 
 if __name__=='__main__':unittest.main()

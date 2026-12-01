@@ -216,3 +216,15 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 辅助归位 | `make_directory_link` 从 `tests/test_workflow.py` 移到共享夹具模块 `tests/synthetic_data.py`，两个测试文件不再各写一份 junction 建立逻辑 |
 | 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：117 项通过。`python tests/validate.py` 通过。`python -m scripts.preflight --text "简历 Resume"` 报告 `ready: true` |
 | 未覆盖 | 修复只覆盖仓库内的路径比较实现。仓库外若另有自建的同名比较逻辑，CI 无法约束 |
+
+## 2026-12-01 · G12 视觉能力增强（D05 已批准）
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 能力分层 | 估算层 `scripts/presentation/layout_audit.py`：从已写出的 DOCX 量出页面尺寸、页边距与文本区，用真实字体与真实换行规则估算每段行数与总高度，给出估算页数、是否超过模板页预算、哪些段落装不下一页。报告写明方法是估算、不是渲染。渲染层 `scripts/presentation/docx_render.py`：用显式配置的转换器把 DOCX 转成 PDF，对渲染页做覆盖、顺序与边界检查，产出 `<stem>-docx.pdf` 与页面 PNG，`visual_qa` 从 UNVERIFIED 升为 RENDERED |
+| 真值边界 | `delivery_ready` 仍恒为 false，顶层 warnings 仍写"视觉验收另行进行"。RENDERED 只表示页面已生成并通过机器检查，人工逐页查看后给出 visual PASS 仍是交付前提。转换器只接受显式配置，不自动发现桌面安装 |
+| 归一 | 文本抽取与顺序覆盖检查原本只存在于 PDF 审计里。现由 `pdf_format.extracted_text` 与 `pdf_format.ordered_coverage` 单独持有，PDF 审计与转换后审计共用，不再各写一份 |
+| 写入归属 | `scripts.presentation.docx_render` 会写出转换后的 PDF 与页面图像，因此在 `tests/architecture_rules.py` 的 `WRITER_MODULES` 中登记；不登记会被写入归属规则判为越权写入 |
+| 测试 | 新增 `tests/test_rendering.py` 的 `VisualAcceptanceTests`：无转换器时的估算与页数一致、超过页预算时的 ATTENTION、配置转换器后的 RENDERED 与页面产物、转换器失败时导出必须中止且不留下输出目录。转换器替身由 `tests/synthetic_data.py` 提供，只用合成材料 |
+| 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：121 项通过。`python tests/validate.py` 通过 |
+| 未覆盖 | 本机没有 LibreOffice 或 Word，转换器只用过替身实现。真实 LibreOffice 的排版差异、字体替换与分页仍未实测。CI 已加运行器转换器能力报告步骤，真实转换器一旦存在即可在远端实测 |

@@ -1,6 +1,6 @@
 # Runtime operations
 
-Python tools validate, render and record runs. They do not choose candidate facts, route user intent or grant independent review. Use one Python 3.11+ runtime with requirements.txt. Run preflight early using representative Chinese text for a Chinese task. Missing packages/fonts block exports. Poppler supplies PDF PNGs; DOCX visual acceptance needs an appropriate explicitly configured converter. Never silently switch interpreters.
+Python tools validate, render and record runs. They do not choose candidate facts, route user intent or grant independent review. Use one Python 3.11+ runtime with requirements.txt. Run preflight early using representative Chinese text for a Chinese task. Missing packages/fonts block exports. Poppler supplies PDF PNGs; DOCX visual acceptance needs an appropriate explicitly configured converter, passed with `--converter`. The converter must accept `--headless --convert-to pdf --outdir <dir> <file>` and write `<stem>.pdf` into that directory; a converter given as a `.py` file runs with the current interpreter. Nothing is discovered automatically, so a desktop install is never used unless it is named. Never silently switch interpreters.
 
 ## Canonical content hash
 

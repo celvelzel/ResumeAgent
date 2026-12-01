@@ -15,6 +15,8 @@ from scripts.errors import ArtifactValidationError
 from scripts.preflight import preflight, register_font
 from scripts.presentation import PREVIEW_MARK
 from scripts.presentation.docx_format import write_docx
+from scripts.presentation.docx_render import render_docx_pages
+from scripts.presentation.layout_audit import audit_docx_layout
 from scripts.presentation.pdf_format import audit_pdf, write_pdf
 from scripts.presentation.text_layout import check_plain_text
 from scripts.templates import load_template
@@ -54,7 +56,7 @@ def document_blocks(draft, settings):
 
 
 def render_resume(draft, catalog, output_dir, template=None, evidence_map=None,
-                  review=None, font_path=None, preview=False):
+                  review=None, font_path=None, preview=False, converter=None):
     if not isinstance(draft, dict) or draft.get('schema_version') != 2:
         raise ArtifactValidationError('Upgrade required: renderer accepts schema_version=2 with explicit document references; v1 cannot inherit a review')
     validation = validate_job(draft, catalog, evidence_map, review, require_pass=not preview)
@@ -69,7 +71,7 @@ def render_resume(draft, catalog, output_dir, template=None, evidence_map=None,
     blocks = document_blocks(draft, settings)
     check_plain_text(blocks)
     font_text = ''.join(c['text'] for b in blocks for c in b['claims']) + ''.join(settings['labels'].values()) + PREVIEW_MARK + '-0123456789'
-    environment = preflight(font_text, font_path)
+    environment = preflight(font_text, font_path, converter)
     if not environment['ready']:
         raise ArtifactValidationError('Preflight blocked: ' + json.dumps(environment, ensure_ascii=True))
     register_font(environment['font'])
@@ -87,6 +89,7 @@ def render_resume(draft, catalog, output_dir, template=None, evidence_map=None,
         layout = write_pdf(pdf_path, blocks, settings, environment['font'], preview)
         pdf_report = audit_pdf(pdf_path, blocks, layout, settings)
         docx_report = write_docx(docx_path, blocks, settings, environment['font'], preview)
+        docx_report['layout_audit'] = audit_docx_layout(docx_path, settings, environment['font'])
         if pdf_report['status'] == 'FAILED' or docx_report['status'] == 'FAILED':
             raise ArtifactValidationError('Export checks failed: ' + json.dumps({'pdf': pdf_report, 'docx': docx_report}, ensure_ascii=True))
         png_names = []
@@ -100,6 +103,23 @@ def render_resume(draft, catalog, output_dir, template=None, evidence_map=None,
                 raise ArtifactValidationError('Poppler did not produce one PNG per PDF page')
         else:
             pdf_report['warnings'].append('Poppler unavailable; PNG previews not generated')
+        files = {'pdf': pdf_path.name, 'docx': docx_path.name, 'pngs': png_names}
+        warnings = ['Visual acceptance remains pending separately for each format']
+        warnings.extend(docx_report['layout_audit']['warnings'])
+        if environment['docx_converter']['status'] == 'AVAILABLE':
+            rendered = render_docx_pages(docx_path, environment['docx_converter']['path'],
+                                         blocks, settings, environment, stage)
+            if rendered['audit']['status'] == 'FAILED':
+                raise ArtifactValidationError('Converted DOCX checks failed: ' +
+                                              json.dumps(rendered['audit'], ensure_ascii=True))
+            docx_report['visual_qa'] = rendered['visual_qa']
+            docx_report['render_audit'] = rendered['audit']
+            files['docx_pdf'] = rendered['pdf_name']
+            files['docx_pngs'] = rendered['png_names']
+        else:
+            docx_report['visual_qa']['reason'] = (
+                'No DOCX converter was configured; the layout audit is an estimate and the '
+                'rendered pages were not checked')
         settings_hash = canonical_hash(settings)
         report = {'schema_version': 1, 'status': status, 'draft_id': draft['draft_id'],
                   'draft_content_sha256': draft['content_sha256'], 'review_validation': validation,
@@ -108,11 +128,11 @@ def render_resume(draft, catalog, output_dir, template=None, evidence_map=None,
                   'font': environment['font'], 'environment': environment,
                   'claim_order': [c['id'] for b in blocks for c in b['claims']],
                   'formats': {'pdf': pdf_report, 'docx': docx_report},
-                  'files': {'pdf': pdf_path.name, 'docx': docx_path.name, 'pngs': png_names},
+                  'files': files,
                   'artifact_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                                       for p in stage.iterdir() if p.is_file()},
                   'delivery_ready': False,
-                  'warnings': ['Visual acceptance remains pending separately for each format']}
+                  'warnings': warnings}
         (stage / 'presentation-report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         # Move only after both exports/checks succeed, without overwriting a raced destination.
         stage.rename(output)
@@ -128,13 +148,15 @@ def main(argv=None):
         parser.add_argument('--' + key, required=True)
     for key in ('map', 'review', 'template', 'font'):
         parser.add_argument('--' + key)
+    parser.add_argument('--converter')
     parser.add_argument('--preview', action='store_true')
     args = parser.parse_args(argv)
     def read(path):
         return load_json(path) if path else None
     try:
         result = render_resume(read(args.draft), read(args.catalog), args.output_dir, args.template,
-                               read(args.map), read(args.review), args.font, args.preview)
+                               read(args.map), read(args.review), args.font, args.preview,
+                               args.converter)
         print(json.dumps(result, ensure_ascii=True))
         return 0
     except (OSError, ValueError, KeyError, TypeError, ImportError, subprocess.SubprocessError) as exc:

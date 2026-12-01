@@ -133,6 +133,6 @@ def write_docx(path, blocks, settings, font, preview):
                            'title_date_blocks': title_date_count, 'tables': len(loaded.tables),
                            'single_column': len(section._sectPr.findall('.//' + qn('w:cols'))) <= 1,
                            'font_family': font['family']},
-            'visual_qa': {'status': 'UNVERIFIED', 'reason': 'DOCX converter unavailable; XML checks do not verify page layout'},
+            'visual_qa': {'status': 'UNVERIFIED', 'reason': 'The DOCX pages are not rendered here; the layout audit estimates, it does not verify'},
             'warnings': ['DOCX font is not embedded; viewing system needs the selected family',
                          'Long unbroken strings and pagination require independent DOCX visual QA']}
