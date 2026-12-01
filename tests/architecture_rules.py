@@ -27,6 +27,7 @@ WRITER_MODULES = frozenset({
 
 # Symbols that keep exactly one definition, in the named module.
 SINGLE_DEFINITION_SYMBOLS = {
+    'ArtifactValidationError': 'scripts.errors',
     'evidence_ids': 'scripts.document_model',
     'claim_ids': 'scripts.document_model',
     'document_references': 'scripts.document_model',
@@ -158,6 +159,23 @@ def find_duplicate_definitions(modules, symbols=None):
             problems.append(f'{symbol} defined in {", ".join(homes)}')
         elif homes and homes[0] != owner:
             problems.append(f'{symbol} defined in {homes[0]}, expected {owner}')
+    return problems
+
+
+def find_forwarding_imports(modules, symbols=None):
+    """A symbol owned by one module must be imported from that module, not a relay."""
+    symbols = SINGLE_DEFINITION_SYMBOLS if symbols is None else symbols
+    owners = {symbol: owner for symbol, owner in symbols.items()}
+    problems = []
+    for name, source in sorted(modules.items()):
+        for node in ast.walk(ast.parse(source)):
+            if not (isinstance(node, ast.ImportFrom) and node.module
+                    and node.module.startswith('scripts')):
+                continue
+            for alias in node.names:
+                owner = owners.get(alias.name)
+                if owner and node.module != owner:
+                    problems.append(f'{name} imports {alias.name} from {node.module}, not {owner}')
     return problems
 
 

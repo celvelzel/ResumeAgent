@@ -14,8 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from scripts.artifact_utils import canonical_hash, validate_job, validate_refinement
-from architecture_rules import (find_cycles, find_duplicate_definitions, find_layer_violations,
-                                find_missing_entrypoints, find_rogue_writers, read_modules)
+from architecture_rules import (find_cycles, find_duplicate_definitions, find_forwarding_imports,
+                                find_layer_violations, find_missing_entrypoints, find_rogue_writers,
+                                read_modules)
 ROLES = ("jd_researcher", "evidence_mapper", "resume_reviewer")
 SKILLS = ("resume-pipeline", "resume-tailoring", "resume-bullet-writer", "resume-quantifier", "tech-resume-optimizer", "resume-ats-optimizer", "resume-layout")
 SCHEMAS = ("jd-analysis", "evidence-map", "resume-draft", "review-report", "refined-experience", "evidence-catalog", "quality-plan")
@@ -345,6 +346,8 @@ def architecture_check():
     require(not violations, f"dependencies point downwards: {violations}")
     duplicates = find_duplicate_definitions(modules)
     require(not duplicates, f"one definition per symbol: {duplicates}")
+    relays = find_forwarding_imports(modules)
+    require(not relays, f"symbols are imported from their owner: {relays}")
     writers = find_rogue_writers(modules)
     require(not writers, f"only writer modules touch the filesystem: {writers}")
     entrypoints = find_missing_entrypoints(modules)
@@ -390,6 +393,21 @@ def quality_hints_check():
     require(ranges(length) == [LENGTH_SOFT_RANGE["zh-CN"], LENGTH_SOFT_RANGE["en"]],
             "documented length range equals the reported range")
 
+def reference_reachability_check():
+    """Every reference document must be linked from its own skill."""
+    for skill_dir in sorted((ROOT / ".agents/skills").iterdir()):
+        references = skill_dir / "references"
+        if not skill_dir.is_dir() or not references.is_dir():
+            continue
+        documents = [(skill_dir / "SKILL.md").read_text(encoding="utf-8")]
+        documents += [path.read_text(encoding="utf-8") for path in sorted(references.glob("*.md"))]
+        linked = set()
+        for text in documents:
+            for target in re.findall(r"\[[^]]+\]\(([^)]+)\)", text):
+                linked.add(Path(target.split("#")[0]).name)
+        for path in sorted(references.glob("*.md")):
+            require(path.name in linked, f"reference is reachable from its skill: {path.name}")
+
 def instruction_contract_check():
     """Behavioural rules stay documented, now at their authoritative source."""
     texts = instruction_texts()
@@ -425,6 +443,7 @@ def main():
     instruction_ownership_check(); instruction_contract_check(); instruction_link_check()
     referenced_entry_points_check(); architecture_check(); legacy_path_check()
     invalidation_table_check(); quality_hints_check()
+    reference_reachability_check()
     print("PASS: configuration, Skills/links, schemas, Job Tailoring regression, refinement provenance and hash binding, persistence gates, contracts K-AA, workspace design, rule ownership, and architecture rules")
     print("NOTE: routing and reviewer behavior remain instruction-level contracts; static checks cannot establish semantic support, live discovery, or independent review.")
 if __name__ == "__main__":

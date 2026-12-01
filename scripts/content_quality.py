@@ -4,10 +4,12 @@ import json
 import re
 import sys
 from scripts.artifact_utils import (
-    ArtifactValidationError, ensure_output_path, load_json, validate_job,
+    load_json, validate_job,
 )
 from scripts.document_model import claim_ids, document_entries, document_references, evidence_ids
+from scripts.errors import ArtifactValidationError
 from scripts.schema_registry import check_schema
+from scripts.workspace_paths import ensure_output_path
 
 # The soft ranges this tool reports. The runtime reference mirrors these
 # numbers for readers; tests/validate.py checks the two stay equal.

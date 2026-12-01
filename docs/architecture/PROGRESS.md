@@ -168,3 +168,15 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 验收证据 | 新增 [维护走查与整体验收](MAINTENANCE.md)，逐条给出整体验收条件的证据与链接；[实施计划](IMPLEMENTATION_PLAN.md)的验收小节改为指向该证据 |
 | 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：111 项通过，2 项跳过。`python tests/validate.py` 通过 |
 | 未覆盖 | 真实 Codex 路由、独立审查、逐页视觉验收、CI 远端运行，以及仓库外对遗留目录与历史文档的依赖仍未确认 |
+
+## 2026-12-01 · G08 消除转发层与孤立文档
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 转发层 | `scripts/artifact_utils.py` 曾重新导出 `ensure_output_path` 与 `ROOT`，自身却并不使用，导致 `content_quality` 与 `render_resume` 经由中转模块取得路径能力。现改为直接从所有者 `workspace_paths` 与 `errors` 导入，`artifact_utils` 中无用的重新导出已删除 |
+| 测试同步 | `tests/test_artifacts.py` 的通配导入改为显式导入；`test_compatibility`、`test_rendering`、`test_workflow` 的错误类型与路径常量改从所有者导入；`test_document_model` 的 `load_template` 改从 `templates` 导入，不再经由 `render_resume` 取得 |
+| 无转发层规则 | `tests/architecture_rules.py` 新增 `find_forwarding_imports`：归属明确的符号只能从其所有者模块导入。经由中转模块取得会报错，并配一条必须失败的样例与一条正例 |
+| 孤立文档 | `references/discovery.md` 此前没有任何 Skill 或参考文档链接它，等于一份不可达的规则。现由 pipeline 的归属表与经历整理参考各链接一次，并在文件内声明它拥有"如何归类可能匹配、何时提问"，同时说明该分类不同于证据约定中的需求相关性状态 |
+| 参考可达规则 | `tests/validate.py` 新增 `reference_reachability_check()`：每份参考文档都必须被所属 Skill 或同级参考链接。变异测试确认同时去掉两处链接后立即报错 |
+| 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：114 项通过，2 项跳过。`python tests/validate.py` 通过 |
+| 未覆盖 | 真实 Codex 路由、独立审查、逐页视觉验收与 CI 远端运行仍未实测 |

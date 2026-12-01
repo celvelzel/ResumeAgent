@@ -6,7 +6,6 @@ from scripts.asset_pair import lock_path_for_file, receipt_path
 from scripts.document_model import claim_ids, evidence_ids
 from scripts.errors import ArtifactValidationError
 from scripts.schema_registry import SchemaValidationError, check_schema
-from scripts.workspace_paths import ROOT, ensure_output_path
 
 def load_json(path):
     """Read strict JSON from a file."""

@@ -9,14 +9,16 @@ import tempfile
 
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.artifact_utils import ArtifactValidationError, canonical_hash, ensure_output_path, load_json, validate_job
+from scripts.artifact_utils import canonical_hash, load_json, validate_job
 from scripts.document_model import document_references
+from scripts.errors import ArtifactValidationError
 from scripts.preflight import preflight, register_font
 from scripts.presentation import PREVIEW_MARK
 from scripts.presentation.docx_format import write_docx
 from scripts.presentation.pdf_format import audit_pdf, write_pdf
 from scripts.presentation.text_layout import check_plain_text
 from scripts.templates import load_template
+from scripts.workspace_paths import ensure_output_path
 
 PREVIEW = PREVIEW_MARK
 

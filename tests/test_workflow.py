@@ -7,8 +7,9 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from scripts.artifact_utils import ArtifactValidationError, load_reviewed_asset
+from scripts.artifact_utils import load_reviewed_asset
 from scripts.content_quality import check_quality
+from scripts.errors import ArtifactValidationError
 from scripts.persist_refinement import persist_refinement
 from scripts.run_state import (
     STAGES, start_run, status, complete_stage, cache_index, cached_index, register_inputs,
@@ -212,10 +213,10 @@ class PersistenceTests(unittest.TestCase):
         self.a['experience_id']='../escape';seal(self.a)
         self.r=review(self.a,refinement=True);self.write_pair()
         with self.assertRaises(ArtifactValidationError):self.persist()
-        from scripts.artifact_utils import ROOT,ensure_output_path
+        from scripts.workspace_paths import ROOT,ensure_output_path
         with self.assertRaises(ArtifactValidationError):ensure_output_path(ROOT/'workspace/candidate/resumes/x.json')
     def test_protected_persistence_target_and_fsync_cleanup(self):
-        from scripts.artifact_utils import ROOT
+        from scripts.workspace_paths import ROOT
         for directory in (ROOT/'workspace/jobs/input', ROOT/'workspace/candidate/projects'):
             with self.assertRaises(ArtifactValidationError):
                 persist_refinement(self.asset,self.receipt,directory,True)

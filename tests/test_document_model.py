@@ -9,8 +9,9 @@ import unittest
 from scripts.artifact_utils import validate_job
 from scripts.content_quality import check_quality
 from scripts.document_model import claim_ids, document_entries, document_references, evidence_ids
-from scripts.render_resume import document_blocks, load_template
+from scripts.render_resume import document_blocks
 from scripts.schema_registry import SchemaValidationError, check_schema
+from scripts.templates import load_template
 from synthetic_data import job, resume_demo, seal
 
 

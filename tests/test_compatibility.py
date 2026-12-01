@@ -5,8 +5,9 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from scripts.artifact_utils import (ArtifactValidationError, canonical_hash, load_reviewed_asset,
-                                    validate_job, validate_refinement)
+from scripts.artifact_utils import (canonical_hash, load_reviewed_asset, validate_job,
+                                    validate_refinement)
+from scripts.errors import ArtifactValidationError
 from scripts.render_resume import render_resume
 from scripts.run_state import STAGES, complete_stage, start_run, status
 from synthetic_data import job, refinement, review, seal

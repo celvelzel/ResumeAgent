@@ -7,7 +7,8 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
-from scripts.artifact_utils import ArtifactValidationError, canonical_hash
+from scripts.artifact_utils import canonical_hash
+from scripts.errors import ArtifactValidationError
 from scripts.render_resume import render_resume, document_blocks
 from scripts.preflight import preflight, discover_font
 from scripts.templates import load_template

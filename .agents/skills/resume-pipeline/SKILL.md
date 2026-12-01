@@ -15,6 +15,7 @@ This skill owns orchestration: intent routing, candidate search order, the reusa
 | --- | --- |
 | Multi-Agent authorization, private workspace policy | `AGENTS.md` |
 | Intent routing, candidate search order, persistence gates | this skill |
+| How to classify a possible match and when to ask | [discovery guidance](references/discovery.md) |
 | Truth hierarchy, status vocabularies, review invalidation | [evidence contract](references/evidence-contract.md) |
 | Command syntax, run continuation, canonical hash | [runtime operations](references/runtime-operations.md) |
 | Experience-improvement workflow without a JD | [experience refinement](references/experience-refinement.md) |

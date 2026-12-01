@@ -1,8 +1,9 @@
 """Architecture rules hold on the real tree and reject known bad shapes."""
 import unittest
 
-from architecture_rules import (find_cycles, find_duplicate_definitions, find_layer_violations,
-                                find_missing_entrypoints, find_rogue_writers, read_modules)
+from architecture_rules import (find_cycles, find_duplicate_definitions, find_forwarding_imports,
+                                find_layer_violations, find_missing_entrypoints, find_rogue_writers,
+                                read_modules)
 
 
 class RealTreeTests(unittest.TestCase):
@@ -25,6 +26,9 @@ class RealTreeTests(unittest.TestCase):
 
     def test_command_modules_are_executable(self):
         self.assertEqual(find_missing_entrypoints(self.modules), [])
+
+    def test_no_module_relays_another_modules_symbol(self):
+        self.assertEqual(find_forwarding_imports(self.modules), [])
 
 
 class RuleBehaviourTests(unittest.TestCase):
@@ -76,6 +80,16 @@ class RuleBehaviourTests(unittest.TestCase):
         modules = {'scripts.thing': 'def main():\n    return 0\n\n\nif __name__ == "__main__":\n'
                                    '    raise SystemExit(main())\n'}
         self.assertEqual(find_missing_entrypoints(modules), [])
+
+    def test_relayed_import_is_reported(self):
+        modules = {'scripts.render_resume': 'from scripts.artifact_utils import ensure_output_path\n'}
+        self.assertEqual(find_forwarding_imports(modules),
+                         ['scripts.render_resume imports ensure_output_path from scripts.artifact_utils, '
+                          'not scripts.workspace_paths'])
+
+    def test_import_from_the_owner_is_accepted(self):
+        modules = {'scripts.render_resume': 'from scripts.workspace_paths import ensure_output_path\n'}
+        self.assertEqual(find_forwarding_imports(modules), [])
 
 
 if __name__ == '__main__':
