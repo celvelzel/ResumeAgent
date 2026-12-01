@@ -1,0 +1,147 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# The support matrix and the branch protection are decided (D06). The baseline
+# job keeps the fast contract and regression checks green; the visual job
+# renders the shipped synthetic examples for real and checks the pages.
+jobs:
+  windows-baseline:
+    name: Windows, Python ${{ matrix.python-version }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install pinned dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+
+      # Poppler supplies the page images. A runner without it still runs every
+      # check; the report then records that no page images were produced.
+      - name: Install poppler for page images
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          choco install poppler --no-progress -y
+          $exe = Get-ChildItem 'C:\ProgramData\chocolatey\lib\poppler' -Recurse -Filter 'pdftoppm.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($exe) {
+            Write-Output "pdftoppm: $($exe.FullName)"
+            $exe.Directory.FullName | Out-File -FilePath $env:GITHUB_PATH -Append
+          } else {
+            Write-Output "poppler installed but pdftoppm was not found"
+          }
+
+      # Reports the interpreter, packages, Poppler, converter and font, and
+      # fails when a font cannot cover the text. The step runs after the tools
+      # are installed, so the report describes the environment this run really
+      # used. A fontless runner cannot verify the rendering contract, so it
+      # must not look green.
+      - name: Require a runtime that can render Chinese text
+        run: python -m scripts.preflight --text "简历 Resume"
+
+      - name: Static contracts, rule ownership and architecture rules
+        run: python tests/validate.py
+
+      - name: Executable synthetic regression
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+
+  windows-visual:
+    name: Windows, visual pipeline
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install pinned dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Install poppler for page images
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          choco install poppler --no-progress -y
+          $exe = Get-ChildItem 'C:\ProgramData\chocolatey\lib\poppler' -Recurse -Filter 'pdftoppm.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($exe) {
+            Write-Output "pdftoppm: $($exe.FullName)"
+            $exe.Directory.FullName | Out-File -FilePath $env:GITHUB_PATH -Append
+          } else {
+            Write-Output "poppler installed but pdftoppm was not found"
+          }
+
+      # LibreOffice supplies the real DOCX conversion. The console variant
+      # waits for the conversion to finish, which the contract requires. When
+      # the install fails the step keeps going, the run records that no
+      # converter was used, and the check below enforces that honest report.
+      - name: Install LibreOffice for the DOCX conversion path
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          choco install libreoffice-fresh --no-progress -y
+          $converter = $null
+          foreach ($name in @('soffice.com', 'soffice.exe')) {
+            $candidate = Join-Path 'C:\Program Files\LibreOffice\program' $name
+            if (Test-Path $candidate) { $converter = $candidate; break }
+          }
+          if (-not $converter) {
+            $command = Get-Command soffice -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($command) { $converter = $command.Source }
+          }
+          if ($converter) {
+            Write-Output "DOCX converter: $converter"
+            "RESUMEAGENT_CONVERTER=$converter" | Out-File -FilePath $env:GITHUB_ENV -Append
+          } else {
+            Write-Output "no DOCX converter on this runner; the DOCX pages will not be rendered"
+          }
+
+      # The shipped synthetic example is the input, so the pipeline renders
+      # exactly what a user receives. The check reads the report and the files
+      # and fails when the pages the report names are not there.
+      - name: Render the shipped examples and check the visual contract
+        shell: pwsh
+        run: |
+          $converter = $env:RESUMEAGENT_CONVERTER
+          foreach ($language in @('en', 'cn')) {
+            $demo = "workspace.example/resume-demo/$language"
+            $arguments = @('-m', 'scripts.render_resume',
+              '--draft', "$demo/synthetic-draft.json",
+              '--catalog', "$demo/synthetic-catalog.json",
+              '--review', "$demo/synthetic-review.json",
+              '--output-dir', "visual-output/$language",
+              '--preview')
+            if ($converter) { $arguments += @('--converter', $converter) }
+            python @arguments
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if ($converter) {
+              python tests/visual_check.py --output-dir "visual-output/$language" --expect-rendered
+            } else {
+              python tests/visual_check.py --output-dir "visual-output/$language"
+            }
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      # The machine checks cannot accept a page. The images are kept with the
+      # run so a person can look at them and record the visual PASS.
+      - name: Keep the rendered pages for human inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-pages
+          path: visual-output
+          if-no-files-found: ignore

@@ -7,6 +7,21 @@ Use this as the only user-facing workflow entry point. After `$resume-pipeline`,
 
 Before execution, read [runtime operations](references/runtime-operations.md). Run preflight with the same Python used for validation/export; create a fresh runs/<run-id>/ directory. Register every source used, including reviewed assets and receipts. Keep revision filenames distinct. Resume only after refreshing input/artifact fingerprints; cached data never skips asset validation or a new wording review.
 
+## Where each rule lives
+
+This skill owns orchestration: intent routing, candidate search order, the reusable-asset gate and the automatic-persistence gates. Other rules have one owner; read that owner instead of reconstructing the rule here.
+
+| Rule | Owner |
+| --- | --- |
+| Multi-Agent authorization, private workspace policy | `AGENTS.md` |
+| Intent routing, candidate search order, persistence gates | this skill |
+| How to classify a possible match and when to ask | [discovery guidance](references/discovery.md) |
+| Truth hierarchy, status vocabularies, review invalidation | [evidence contract](references/evidence-contract.md) |
+| Command syntax, run continuation, canonical hash | [runtime operations](references/runtime-operations.md) |
+| Experience-improvement workflow without a JD | [experience refinement](references/experience-refinement.md) |
+| Content completeness hints | [content completeness](references/content-completeness.md) |
+| Visual acceptance per output format | [resume-layout](../resume-layout/SKILL.md) |
+
 ## Resolve intent internally
 
 Route to internal intent `IMPROVE_EXPERIENCE` when the user wants to improve, inspect, quantify, or rewrite an existing experience without a specific target job. A JD is not required. A career direction such as backend engineering is presentation emphasis, not a JD.
@@ -29,7 +44,7 @@ Use scripts.artifact_utils.load_reviewed_asset for the asset gate, including cac
 
 Search only these canonical candidate locations and only for evidence relevant to the current request. A refined asset is derived writing, not raw evidence; raw-source conflicts become `NEEDS_USER_CONFIRMATION`. Do not silently prefer the more impressive version. Invalid or stale assets are not reusable evidence.
 
-For experience improvement, inspect a valid existing refined asset first, then resolve the experience against the raw experience library and relevant supporting candidate files in the same order above. Reuse previously confirmed facts. Ask again only for a conflict, ambiguity, new level of detail required by the user, or a fact the user has changed.
+For experience improvement, inspect a valid existing refined asset first, then resolve the experience against the raw experience library and relevant supporting candidate files in the same order above.
 
 For `APPLY_TO_JOB`, use supplied JD text or the identified JD path. Do not choose an arbitrary file from `workspace/jobs/input/`. The default raw experience library is `workspace/candidate/experience-library.md`. If the default experience library or other relevant source is absent, ask for material rather than using `workspace.example/` as candidate evidence.
 
@@ -63,12 +78,14 @@ Preserve the current Job Tailoring workflow:
 2. Build a complete atomic evidence-catalog, including identity, contact, education, method, scope and verification facts without matching JD terms. Keep VERIFIED fact status separate from DIRECT/TRANSFERABLE/GAP requirement relevance using [the evidence contract](references/evidence-contract.md). JD research is never candidate evidence.
 3. Organize each selected experience before shortening: purpose, personal role, action/object, implementation method and supported result or verification. Use [quantification](../resume-quantifier/SKILL.md) before drafting. Ask main-thread questions only for material unknowns not already answered; absent measurements stay omitted.
 4. Use [tailoring](../resume-tailoring/SKILL.md) and [bullets](../resume-bullet-writer/SKILL.md) to create a v2 draft with stable claim IDs and explicit document references. Preserve important engineering context even when JD keywords are sparse. Apply [content completeness](references/content-completeness.md): annotate the exact draft, run content_quality, and resolve hints from sources or record why a concise version is appropriate. No fixed character minimum.
-5. [Technical optimization](../tech-resume-optimizer/SKILL.md) and [ATS optimization](../resume-ats-optimizer/SKILL.md) return issue lists. Consolidate changes once, then rehash and rerun quality/validation; avoid repeated full rewrites. Use the shared validate_artifacts CLI and [workspace schemas](../../../schemas/), not copied test helpers. Compute `content_sha256` as SHA-256 of UTF-8 JSON serialized with `ensure_ascii=True`, sorted keys, separators `,` and `:`, and `allow_nan=False`, after omitting only that top-level field.
+5. [Technical optimization](../tech-resume-optimizer/SKILL.md) and [ATS optimization](../resume-ats-optimizer/SKILL.md) return issue lists. Consolidate changes once, then rehash and rerun quality/validation; avoid repeated full rewrites. Use the shared validate_artifacts CLI and [workspace schemas](../../../schemas/), not copied test helpers. Compute `content_sha256` with the canonical procedure in [runtime operations](references/runtime-operations.md).
 6. Send the exact draft, full catalog, map, quality report and relevant sources to `resume_reviewer` only under the same explicit authorization. New job receipts use schema_version=2, mode=JOB_TAILORING, draft ID/hash, evidence_catalog_sha256 and evidence_map_sha256 if a map is supplied. Hash snapshots with shared canonical_hash. Executed reviews record actual timezone-aware reviewed_at; PENDING never does. Machine gates check IDs, statuses and bindings; semantic support still needs review. Without authorization, produce a bound PENDING report.
 7. Use [layout and export](../resume-layout/SKILL.md). Finalize only after current PASS, no unresolved asserted claim, valid input snapshots and per-format visual acceptance. PENDING can produce a marked preview. Render exact v2 JSON; any wording/order edit invalidates review. Style-only changes retain text review and require fresh visual QA. DOCX without a converter remains visually unverified.
 
-Refined assets supply previously verified facts and recommended reusable wording. They do not override conflicting raw evidence, and their bullets are not mandatory final wording. Job-specific wording may change while every material claim remains supported by the same valid refined or raw evidence. Do not re-ask a previously confirmed fact unless there is a conflict, ambiguity, changed answer, or specific additional detail the JD requires.
+Refined assets supply previously verified facts and recommended reusable wording. They do not override conflicting raw evidence, and their bullets are not mandatory final wording. Job-specific wording may change while every material claim remains supported by the same valid refined or raw evidence.
 
 ## Shared evidence and authorization rules
 
-The hierarchy is `TRUTH > RELEVANCE > IMPACT > WRITING QUALITY > ATS`. Job Tailoring statuses remain `DIRECT`, `TRANSFERABLE`, `GAP`, and `NEEDS_USER_CONFIRMATION`. Refinement evidence uses `VERIFIED`, `NOT_SUPPORTED`, and `NEEDS_USER_CONFIRMATION`. Do not turn JD keywords into candidate facts, use numerical match scores, inflate titles or ownership, estimate metrics, promise ATS performance, or stuff keywords. Multi-Agent authorization applies only to the current task and never delegates user-facing discovery questions away from the main thread.
+Truth rules, the fact-status and requirement-relevance vocabularies, and what invalidates a review live in [the evidence contract](references/evidence-contract.md). Reuse previously confirmed facts and ask again only for a conflict, ambiguity, changed answer, or specific additional detail the current request needs.
+
+Do not turn JD keywords into candidate facts, use numerical match scores, inflate titles or ownership, estimate metrics, promise ATS performance, or stuff keywords. Multi-Agent authorization applies only to the current task and never delegates user-facing discovery questions away from the main thread.

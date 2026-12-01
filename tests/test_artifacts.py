@@ -5,7 +5,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from scripts.artifact_utils import *
+from scripts.artifact_utils import (load_json, load_reviewed_asset, validate_job,
+                                    validate_refinement)
+from scripts.errors import ArtifactValidationError
 from synthetic_data import job, refinement, review, seal
 
 class ArtifactTests(unittest.TestCase):

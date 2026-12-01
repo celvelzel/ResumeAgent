@@ -6,8 +6,12 @@ from pathlib import Path
 import re
 import sys
 import uuid
-from scripts.artifact_utils import ArtifactValidationError, ROOT, load_json, validate_refinement, ensure_output_path
-from scripts.run_state import timestamp
+from scripts.artifact_utils import load_json, parse_json_bytes, validate_refinement
+from scripts.asset_pair import asset_file_name, lock_path, receipt_file_name
+from scripts.clock import timestamp
+from scripts.errors import ArtifactValidationError
+from scripts.workspace_paths import (candidate_root, canonical_asset_root, ensure_output_path,
+                                     is_within, jd_input_root, same_path)
 
 
 def _write(path, data):
@@ -23,7 +27,7 @@ def persist_refinement(asset_path, review_path, candidate_dir=None, independent_
         raise ArtifactValidationError('Independent review authorization for this task is required')
     asset_path, review_path = Path(asset_path), Path(review_path)
     asset_bytes, review_bytes = asset_path.read_bytes(), review_path.read_bytes()
-    asset, review = load_json(asset_path), load_json(review_path)
+    asset, review = parse_json_bytes(asset_bytes), parse_json_bytes(review_bytes)
     if asset_bytes != asset_path.read_bytes() or review_bytes != review_path.read_bytes():
         raise ArtifactValidationError('Inputs changed during persistence')
     validation = validate_refinement(asset, review, require_pass=True)
@@ -32,21 +36,22 @@ def persist_refinement(asset_path, review_path, candidate_dir=None, independent_
     slug = asset['experience_id']
     if not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', slug):
         raise ArtifactValidationError('Experience ID must be a safe lowercase filename slug')
-    directory = Path(candidate_dir or ROOT / 'workspace/candidate/refined-experiences').resolve()
-    canonical_path = ROOT / 'workspace/candidate/refined-experiences'
-    canonical = canonical_path.resolve()
-    if directory == canonical and canonical != canonical_path.absolute():
+    canonical_dir = canonical_asset_root()
+    directory = Path(candidate_dir or canonical_dir).resolve()
+    canonical = canonical_dir.resolve()
+    # Resolved and absolute spellings differ only when the directory is a link.
+    if same_path(directory, canonical) and canonical != canonical_dir.absolute():
         raise ArtifactValidationError('Canonical asset directory is redirected; use an explicit safe output location')
-    if ((directory.is_relative_to((ROOT / 'workspace/candidate').resolve()) and directory != canonical)
-            or directory.is_relative_to((ROOT / 'workspace/jobs/input').resolve())):
+    if ((is_within(directory, candidate_root()) and not same_path(directory, canonical))
+            or is_within(directory, jd_input_root())):
         raise ArtifactValidationError('Persistence target cannot overwrite raw candidate or JD inputs')
     history = ensure_output_path(asset_path.parent / 'persistence-history')
-    targets = [directory / (slug + '.json'), directory / (slug + '.review.json')]
+    targets = [directory / asset_file_name(slug), directory / receipt_file_name(slug)]
     for target in targets:
-        if target.resolve().parent != directory:
+        if not same_path(target.resolve().parent, directory):
             raise ArtifactValidationError('Canonical target escapes asset directory')
     directory.mkdir(parents=True, exist_ok=True)
-    lock = directory / ('.' + slug + '.lock')
+    lock = lock_path(directory, slug)
     try:
         with lock.open('x', encoding='utf-8') as stream:
             stream.write(json.dumps({'created_at': timestamp(), 'content_sha256': asset['content_sha256']}))

@@ -1,5 +1,12 @@
 # Implementation ledger
 
+> Historical record of the 2026-09-22 and 2026-09-23 implementation rounds, kept as an
+> audit trail. Current architecture, rule ownership, task state and verification results
+> live in [docs/architecture/](docs/architecture/):
+> [IMPLEMENTATION_PLAN.md](docs/architecture/IMPLEMENTATION_PLAN.md),
+> [DECISIONS.md](docs/architecture/DECISIONS.md), [BACKLOG.md](docs/architecture/BACKLOG.md),
+> [PROGRESS.md](docs/architecture/PROGRESS.md) and [CI.md](docs/architecture/CI.md).
+
 ## Scope and baseline
 
 Implement the supplied Multi-Agent Implementation Protocol in `C:\Develop\canvas\ResumeAgent`.

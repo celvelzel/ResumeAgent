@@ -8,13 +8,41 @@ import os
 from pathlib import Path
 import sys
 import uuid
-from scripts.artifact_utils import ArtifactValidationError, ensure_output_path, load_json
+from scripts.asset_pair import is_reviewed_asset, receipt_path
+from scripts.clock import timestamp
+from scripts.errors import ArtifactValidationError
+from scripts.workspace_paths import ensure_output_path
+from scripts.artifact_utils import load_json
 
 STAGES = ('evidence', 'discovery', 'draft', 'quality', 'review', 'presentation', 'persist')
 
+# One table owns the invalidation rule. The command help and the runtime
+# reference both describe it, and tests/validate.py checks the reference
+# against this table.
+INVALIDATION_TABLE = (
+    {'change': 'A registered input file changed',
+     'stages': 'evidence and every later stage',
+     'rule': 'A changed or newly registered input invalidates evidence and every later stage.'},
+    {'change': 'A newly registered source was added',
+     'stages': 'evidence and every later stage',
+     'rule': 'A changed or newly registered input invalidates evidence and every later stage.'},
+    {'change': 'An evidence, draft, quality or review artifact changed',
+     'stages': 'that stage and every later stage',
+     'rule': 'A changed stage artifact invalidates that stage and every later stage.'},
+    {'change': 'A presentation artifact changed',
+     'stages': 'presentation and later stages only; the text review is kept, '
+               'visual acceptance must be redone',
+     'rule': 'Changed presentation artifacts invalidate presentation and later stages only, so '
+             'the text review is kept while visual acceptance must be redone.'},
+)
 
-def timestamp():
-    return datetime.now(timezone.utc).isoformat()
+INVALIDATION_RULES = tuple(dict.fromkeys(row['rule'] for row in INVALIDATION_TABLE))
+
+COMPLETION_RULE = (
+    'A COMPLETE stage records its artifacts and their byte hashes. It does not mean the '
+    'stage passed its own review or acceptance gate: delivery still needs the current '
+    'review verdict and per-format visual acceptance.'
+)
 
 
 def fingerprint(path):
@@ -65,6 +93,15 @@ def _load(root):
         raise ArtifactValidationError('Invalid run manifest identity')
     if set(manifest['stages']) != set(STAGES):
         raise ArtifactValidationError('Invalid manifest stages')
+    # Older manifests may predate the audit collections; keep their recorded data.
+    manifest.setdefault('inputs', {})
+    manifest.setdefault('cache', {})
+    manifest.setdefault('events', [])
+    metrics = manifest.setdefault('metrics', {})
+    for key, default in (('source_reads', 0), ('cache_hits', 0), ('rewrite_rounds', 0), ('token_usage', None)):
+        metrics.setdefault(key, default)
+    for stage in STAGES:
+        manifest['stages'][stage].setdefault('artifacts', {})
     return manifest
 
 
@@ -190,9 +227,8 @@ def cache_index(root, source, index, dependencies=None):
         if any(p not in manifest['inputs'] for p in dependencies):
             raise ArtifactValidationError('Cache dependencies must be registered inputs')
         # Reviewed assets always depend on their receipt, even if callers omit it.
-        source_path = Path(source)
-        if source_path.parent.name == 'refined-experiences' and source_path.suffix == '.json':
-            receipt = str(source_path.with_suffix('.review.json'))
+        if is_reviewed_asset(source):
+            receipt = str(receipt_path(source))
             if receipt not in manifest['inputs']:
                 raise ArtifactValidationError('Register the reviewed asset receipt as an input')
             if receipt not in dependencies:
@@ -224,7 +260,7 @@ def cached_index(root, source):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(epilog=COMPLETION_RULE + ' ' + ' '.join(INVALIDATION_RULES))
     sub = parser.add_subparsers(dest='command', required=True)
     start = sub.add_parser('start')
     start.add_argument('--output-root', required=True)
@@ -241,6 +277,9 @@ def main(argv=None):
     done.add_argument('--stage', choices=STAGES, required=True)
     done.add_argument('--artifact', action='append', required=True)
     done.add_argument('--elapsed-seconds', type=float, default=0)
+    done.add_argument('--source-reads', type=int, default=0)
+    done.add_argument('--rewrite-rounds', type=int, default=0)
+    done.add_argument('--token-usage', type=int)
     args = parser.parse_args(argv)
     try:
         if args.command == 'start':
@@ -250,7 +289,8 @@ def main(argv=None):
         elif args.command == 'register':
             result = register_inputs(args.run_dir, args.input)
         else:
-            result = complete_stage(args.run_dir, args.stage, args.artifact, args.elapsed_seconds)
+            result = complete_stage(args.run_dir, args.stage, args.artifact, args.elapsed_seconds,
+                                    args.source_reads, args.rewrite_rounds, args.token_usage)
         print(json.dumps(result, ensure_ascii=True))
         return 0
     except (OSError, ValueError, KeyError, TypeError) as exc:

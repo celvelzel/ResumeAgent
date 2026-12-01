@@ -2,15 +2,21 @@
 
 Use Python 3.11+ with requirements.txt in one runtime. Run python tests/validate.py for static contracts and python -m unittest discover -s tests -p "test_*.py" for executable synthetic regression tests.
 
-The static validator checks role/Skill registration, references, schemas, truthfulness fixtures, hash invalidation and workspace privacy. It does not require private directories in a fresh checkout and does not read private files. Git checks confirm workspace is ignored, synthetic examples are trackable and no private file is tracked.
+The static validator checks role/Skill registration, references, schemas, truthfulness fixtures, hash invalidation, workspace privacy and rule ownership. It does not require private directories in a fresh checkout and does not read private files. Git checks confirm workspace is ignored, synthetic examples are trackable and no private file is tracked.
+
+## Rule ownership
+
+Each rule family has one authoritative document, declared in `validate.py` as `RULE_OWNERS`: authorization and private workspace policy in `AGENTS.md`; orchestration, candidate search order and the persistence gates in the pipeline skill; the truth hierarchy, status vocabularies and review invalidation in the evidence contract; commands, run continuation and the canonical hash in runtime operations; the no-JD workflow in the experience-refinement reference; visual acceptance in the layout skill.
+
+The validator enforces three properties. The owner still states its rule. Every other document that touches the rule names its owner, so a reader can navigate to the single source instead of finding a second copy. A rule with one exact wording, such as the truth hierarchy or the hash algorithm, is stated in exactly one document. Example companies, job titles and sample wording in the README are not load-bearing: the checks look for the example's structure, so an example can change without touching a product-rule assertion.
 
 ## Workspace behavior cases
 
-F. Default candidate retrieval: use valid reviewed refined assets first, then `experience-library.md`, relevant `resumes/`, `projects/`, and `other/` evidence.
+F. Default candidate retrieval: use valid reviewed refined assets first, then `experience-library.md`, relevant `resumes/`, `projects/`, and `other/` evidence. Owner: the pipeline skill.
 G. Explicit candidate override: when the user provides an external path such as `D:\Private\candidate.md`, use it instead of the workspace default.
-H. Default output: after the company and role are confirmed and no output path was given, use `workspace/outputs/<normalized-job-slug>/`.
-I. Input immutability: raw candidate sources and `workspace/jobs/input/**` stay unchanged; only a safely reviewed refined asset and its matching receipt may be automatically written under `workspace/candidate/refined-experiences/`.
-J. Workspace privacy: no file under `workspace/` appears in tracked Git files.
+H. Default output: after the company and role are confirmed and no output path was given, use `workspace/outputs/<normalized-job-slug>/`. Owner: the pipeline skill.
+I. Input immutability: raw candidate sources and `workspace/jobs/input/**` stay unchanged; only a safely reviewed refined asset and its matching receipt may be automatically written under `workspace/candidate/refined-experiences/`. Owner: `AGENTS.md` and the pipeline skill.
+J. Workspace privacy: no file under `workspace/` appears in tracked Git files. Owner: `AGENTS.md`.
 
 F–J are documented behavior contracts for the instruction-driven workflow, not executable end-to-end routing tests; this repository has no runtime path resolver. The validator checks their static workspace and instruction prerequisites. The fixture checks remain deterministic policy examples, not proof of model behavior, live discovery, or independent review.
 
@@ -40,3 +46,7 @@ The validator exercises the refined-experience schema, source provenance, confir
 - test_workflow.py: annotated completeness without forced word counts or metrics, omitted important facts, duplicate bullets, unique runs and stage order, input/artifact/cache/receipt invalidation, protected paths and Windows junctions, reviewed-pair exact bytes/backups/locks/error rollback/fsync cleanup.
 
 All inputs are synthetic. PDF text/geometry assertions are executable checks, not visual proof. DOCX checks verify text/OOXML formatting; they do not substitute for independent DOCX page rendering. Additional forward trials of Skill instructions test model behavior in bounded context, not fresh-session Skill discovery or installed role dispatch.
+
+## Visual contract
+
+`visual_check.py` checks one rendered output directory against the claims its report makes: the PDF page images must exist and match the page count, a converted DOCX must ship the converted PDF and one page image per rendered page, a DOCX that was not converted must stay unverified and list no converted file, and `delivery_ready` must stay false. The remote pipeline runs it after rendering the shipped synthetic example, so a green run means the pages really exist rather than that a report says so. `test_visual_check.py` covers one accepted case and one rejected case for each rule.

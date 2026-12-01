@@ -2,18 +2,19 @@
 import copy
 import json
 import os
-import subprocess
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from scripts.artifact_utils import ArtifactValidationError, load_reviewed_asset
+from scripts.artifact_utils import load_reviewed_asset
 from scripts.content_quality import check_quality
+from scripts.errors import ArtifactValidationError
 from scripts.persist_refinement import persist_refinement
 from scripts.run_state import (
     STAGES, start_run, status, complete_stage, cache_index, cached_index, register_inputs,
 )
-from synthetic_data import refinement, resume_demo, review, seal
+from scripts.workspace_paths import is_within
+from synthetic_data import make_directory_link, refinement, resume_demo, review, seal
 
 
 def quality_plan(draft, catalog):
@@ -135,17 +136,12 @@ class RunTests(unittest.TestCase):
         index.write_text('{"tampered":true}')
         self.assertIsNone(cached_index(self.run,self.a))
     def test_junction_cannot_redirect_run_into_source_folder(self):
-        import scripts.artifact_utils as utils
         fake=self.root/'synthetic-repo';protected=fake/'workspace/candidate/resumes'
         protected.mkdir(parents=True)
         output=fake/'workspace/outputs/redirect';output.mkdir(parents=True)
         junction=output/'runs'
-        if os.name=='nt':
-            subprocess.run(['cmd','/c','mklink','/J',str(junction),str(protected)],
-                           check=True,capture_output=True)
-        else:
-            junction.symlink_to(protected,target_is_directory=True)
-        with patch.object(utils,'ROOT',fake):
+        make_directory_link(junction, protected)
+        with patch('scripts.workspace_paths.ROOT',fake):
             with self.assertRaises(ArtifactValidationError):start_run(output,[self.a])
         self.assertEqual(list(protected.iterdir()),[])
 
@@ -182,7 +178,7 @@ class PersistenceTests(unittest.TestCase):
         self.r=review(self.a,refinement=True);self.write_pair()
         result=self.persist()
         self.assertEqual((Path(result['backup_dir'])/'example.json').read_bytes(),original)
-        self.assertTrue(Path(result['backup_dir']).is_relative_to(self.root/'persistence-history'))
+        self.assertTrue(is_within(result['backup_dir'], self.root/'persistence-history'))
     def test_receipt_write_failure_rolls_back_pair_and_reader_lock(self):
         result=self.persist();target=Path(result['asset'])
         old=[target.read_bytes(),target.with_suffix('.review.json').read_bytes()]
@@ -203,10 +199,10 @@ class PersistenceTests(unittest.TestCase):
         self.a['experience_id']='../escape';seal(self.a)
         self.r=review(self.a,refinement=True);self.write_pair()
         with self.assertRaises(ArtifactValidationError):self.persist()
-        from scripts.artifact_utils import ROOT,ensure_output_path
+        from scripts.workspace_paths import ROOT,ensure_output_path
         with self.assertRaises(ArtifactValidationError):ensure_output_path(ROOT/'workspace/candidate/resumes/x.json')
     def test_protected_persistence_target_and_fsync_cleanup(self):
-        from scripts.artifact_utils import ROOT
+        from scripts.workspace_paths import ROOT
         for directory in (ROOT/'workspace/jobs/input', ROOT/'workspace/candidate/projects'):
             with self.assertRaises(ArtifactValidationError):
                 persist_refinement(self.asset,self.receipt,directory,True)
@@ -218,12 +214,8 @@ class PersistenceTests(unittest.TestCase):
         raw.mkdir(parents=True)
         original=raw/'example.json';original.write_text('Synthetic raw resume bytes')
         junction=raw.parent/'refined-experiences'
-        if os.name=='nt':
-            subprocess.run(['cmd','/c','mklink','/J',str(junction),str(raw)],
-                           check=True,capture_output=True)
-        else:
-            junction.symlink_to(raw,target_is_directory=True)
-        with patch('scripts.persist_refinement.ROOT',fake):
+        make_directory_link(junction, raw)
+        with patch('scripts.workspace_paths.ROOT',fake):
             with self.assertRaises(ArtifactValidationError):
                 persist_refinement(self.asset,self.receipt,independent_review_authorized=True)
         self.assertEqual(original.read_text(),'Synthetic raw resume bytes')
