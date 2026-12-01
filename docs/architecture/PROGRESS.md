@@ -239,3 +239,14 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 权限事实 | GitHub App 集成无权读写分支保护（403），实际改用 git 推送所用凭据调用 REST API 完成，并在写入后读回核对 |
 | 能力报告 | CI 增加一步只报告运行器上是否存在 DOCX 转换器。工作流从不自动发现桌面安装，因此绿色运行不代表 DOCX 被渲染过 |
 | 未覆盖 | 治理分支尚未合入 main，合并动作保留给维护者；真实 LibreOffice 转换仍未实测 |
+
+## 2026-12-01 · G13b 远端必过校验与环境事实
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 首次必过失败 | 加上 D05、D06 两个提交后的第 4、5 次远端运行都失败。失败点是新测试断言"转换器渲染后必须有一张页面 PNG"，而 GitHub Windows 运行器没有 Poppler，PNG 无法生成。缺陷在测试断言，不在产品：转换、页面审计与状态升级都已完成，报告也写明了没有页面图像的原因 |
+| 修复 | 断言改为按能力分支：有 Poppler 时断言有一张页面图像并核对 reason 文案，没有时断言图像列表为空且 reason 说明原因。两种分支本地都用改变 PATH 的方式实际跑过 |
+| 运行器事实 | `windows-latest` 默认既没有 Poppler 也没有 LibreOffice/DOCX 转换器。这一点由新增的能力报告步骤直接写进日志，不再靠推测 |
+| 补装 Poppler | 工作流新增一步安装 Poppler 并把 `pdftoppm` 所在目录加入 PATH，使远端也能产出页面图像。该步骤 `continue-on-error`，装不上时其余检查照常运行，能力报告仍会陈述事实 |
+| LibreOffice | 暂未纳入流水线。真实转换路径已经可用，装好转换器后按 `--converter` 指向它即可。LibreOffice 体积大、安装慢，是否纳入常规流水线交由维护者决定 |
+| 回归结果 | 本地 `python -m unittest discover -s tests -p "test_*.py"`：121 项通过。`python tests/validate.py` 通过 |

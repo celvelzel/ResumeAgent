@@ -201,10 +201,17 @@ class VisualAcceptanceTests(unittest.TestCase):
         self.assertTrue(docx['render_audit']['bounds']['passed'])
         self.assertEqual(docx['render_audit']['coverage']['missing_claim_ids'],[])
         self.assertEqual(report['files']['docx_pdf'],'resume-preview-docx.pdf')
-        self.assertEqual(len(report['files']['docx_pngs']),1)
-        self.assertTrue(report['files']['docx_pngs'][0].startswith('resume-preview-docx-page-'))
         self.assertTrue((self.output/'resume-preview-docx.pdf').is_file())
         self.assertFalse(report['delivery_ready'])
+        # Page images need Poppler; without it the render still happens and the
+        # report says why there are none.
+        if preflight('Resume')['poppler']['pdftoppm']:
+            self.assertEqual(len(report['files']['docx_pngs']),1)
+            self.assertTrue(report['files']['docx_pngs'][0].startswith('resume-preview-docx-page-'))
+            self.assertIn('machine-checked',docx['visual_qa']['reason'])
+        else:
+            self.assertEqual(report['files']['docx_pngs'],[])
+            self.assertIn('Poppler is unavailable',docx['visual_qa']['reason'])
 
     @requires_font
     def test_a_broken_converter_stops_the_export(self):

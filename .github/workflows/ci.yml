@@ -33,6 +33,21 @@ jobs:
       - name: Require a runtime that can render Chinese text
         run: python -m scripts.preflight --text "简历 Resume"
 
+      # Poppler supplies the page images. A runner without it still runs every
+      # check; the report then records that no page images were produced.
+      - name: Install poppler for page images
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          choco install poppler --no-progress -y
+          $exe = Get-ChildItem 'C:\ProgramData\chocolatey\lib\poppler' -Recurse -Filter 'pdftoppm.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($exe) {
+            Write-Output "pdftoppm: $($exe.FullName)"
+            $exe.Directory.FullName | Out-File -FilePath $env:GITHUB_PATH -Append
+          } else {
+            Write-Output "poppler installed but pdftoppm was not found"
+          }
+
       # The DOCX render path needs an explicitly configured converter, and the
       # workflow never discovers a desktop install on its own. This step only
       # states what the runner has, so a green run never implies a rendered

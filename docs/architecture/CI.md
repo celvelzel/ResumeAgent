@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | 安装依赖 | `python -m pip install -r requirements.txt` | 锁定版本与当前解释器不兼容 |
 | 运行能力 | `python -m scripts.preflight --text "简历 Resume"` | 缺少覆盖中文字形的字体、缺少必需包 |
+| 安装 Poppler | `choco install poppler` | 不拦截；装不上时只是没有页面图像 |
 | 报告转换器能力 | 只报告运行器上是否存在 DOCX 转换器 | 不拦截任何东西，只让日志陈述事实 |
 | 静态合同 | `python tests/validate.py` | 角色注册、Schema、规则归属、架构规则、隐私边界 |
 | 合成回归 | `python -m unittest discover -s tests -p "test_*.py"` | 行为契约回归 |
@@ -18,11 +19,13 @@
 
 工作流从不自动发现桌面安装的转换器。"报告转换器能力"这一步只陈述运行器上有什么，因此一次绿色运行不代表 DOCX 被真实渲染过。转换器路径本身由合成回归中的替身转换器覆盖。
 
+`windows-latest` 默认既没有 Poppler 也没有 DOCX 转换器。Poppler 由工作流补装，该步骤不阻断流水线：装不上时报告里只是没有页面图像，能力报告仍会陈述事实。LibreOffice 未纳入常规流水线，真实验收在本地用 `--converter` 指向它。
+
 ## 远端必过
 
 `main` 已启用分支保护（D06）：必过检查是 `Windows, Python 3.11` 与 `Windows, Python 3.12`，strict 要求分支先与 `main` 同步，必须开 PR，禁止强推与删除分支。管理员不受约束，批准数为 0，单人维护的仓库不会把自己锁死。
 
-治理分支首次推送后的三次运行记录：前两次因路径身份缺陷失败（G11），第三次在两个 Python 版本上均通过。第二个平台与更多 Python 版本仍未承诺。
+治理分支首次推送后的运行记录：第 1、2 次因路径身份缺陷失败（G11），第 3 次在两个 Python 版本上均通过；第 4、5 次因新测试的断言依赖运行器没有 Poppler 而失败（G13b），修正后重跑。第二个平台与更多 Python 版本仍未承诺。
 
 ## 架构规则
 
