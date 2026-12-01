@@ -51,6 +51,11 @@ def write_docx(path, blocks, settings, font, preview):
     section = document.sections[0]
     section.page_width, section.page_height = Mm(210), Mm(297)
     section.top_margin = section.bottom_margin = section.left_margin = section.right_margin = Mm(settings['margin_mm'])
+    footer = section.footer.paragraphs[0]
+    footer.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    page_field = OxmlElement('w:fldSimple')
+    page_field.set(qn('w:instr'), 'PAGE')
+    footer._p.append(page_field)
     normal = document.styles['Normal']
     normal.font.name = font['family']
     normal.font.size = Pt(settings['body_pt'])
