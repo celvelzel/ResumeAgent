@@ -135,3 +135,14 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 文档 | 新增 [CI 与架构规则](CI.md)，说明流水线步骤、拦截范围、五条规则与新增模块时的处理方式，并在 README 的校验小节链接 |
 | 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：102 项通过，2 项跳过。`python tests/validate.py` 通过 |
 | 未覆盖 | CI 工作流尚未在远端实际运行，支持矩阵、分支保护与远端必过开关仍是 D06 待确认事项；真实 Codex 路由、独立审查与页面视觉验收仍未实测 |
+
+## 2026-12-01 · G07a 历史文档与遗留路径
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 双重权威 | 三份根目录文档 `IMPLEMENTATION_MANIFEST.md`、`IMPLEMENTATION_LEDGER.md`、`VALIDATION_REPORT.md` 原先以“已批准清单”“当前实现验证”的口吻描述现状，与 `docs/architecture/` 并列形成两套权威。三份文档顶部加注历史记录声明并指向 `docs/architecture/`；验证报告的“当前实现验证”标题改为“实现验证”，不再声称是当前状态 |
+| 遗留目录 | `profile/` 与 `jobs/` 的内容已被 `workspace/candidate/` 与 `workspace/jobs/input/` 完全取代，且只有历史清单还在列举它们。目录保留待维护者确认后删除（见 D10），删除时需一并移除 `.gitignore` 中的 `profile/evidence.json` 与 `jobs/*.json` 规则 |
+| 防止回流 | `tests/validate.py` 新增 `legacy_path_check()`：代码、Skills 与角色文件都不得再引用退役的顶层 `profile/` 与 `jobs/` 目录。变异测试确认在 pipeline Skill 中加一句 `profile/evidence.template.json` 即报错，移除后恢复通过 |
+| 决策记录 | 新增 D10，记录遗留目录与历史文档的退役条件、需要用户确认的部分与防止回流的检查 |
+| 回归结果 | `python tests/validate.py` 通过。`python -m unittest discover -s tests -p "test_*.py"`：102 项通过，2 项跳过 |
+| 未覆盖 | 仓库外是否仍有读者依赖 `profile/`、`jobs/` 或三份根目录文档未经确认，按 D10 记为待确认事项 |

@@ -1,5 +1,13 @@
 # Approved implementation manifest
 
+> Historical record of the 2026-09-22 and 2026-09-23 implementation rounds. The file
+> inventory and the statements below describe the state at that time and are kept as an
+> audit trail, not as a description of the current tree. The current architecture, rule
+> ownership, task state and verification results live in [docs/architecture/](docs/architecture/):
+> [IMPLEMENTATION_PLAN.md](docs/architecture/IMPLEMENTATION_PLAN.md),
+> [DECISIONS.md](docs/architecture/DECISIONS.md), [BACKLOG.md](docs/architecture/BACKLOG.md),
+> [PROGRESS.md](docs/architecture/PROGRESS.md) and [CI.md](docs/architecture/CI.md).
+
 ## Architecture
 
 An instruction-driven Codex workspace, not a separate app. The main thread owns candidate interaction and all output writes. `resume-pipeline` is the sole workflow orchestrator. Runtime delegation requires explicit authorization for that task. Specialist skills never spawn agents. Candidate source files are immutable inputs; templates contain no candidate data.

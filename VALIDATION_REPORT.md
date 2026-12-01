@@ -1,6 +1,10 @@
 # ResumeAgent validation report
 
-## Current implementation verification 2026-10-03
+> Historical verification records kept as an audit trail. The current verification state
+> lives in [docs/architecture/PROGRESS.md](docs/architecture/PROGRESS.md) and
+> [docs/architecture/CI.md](docs/architecture/CI.md).
+
+## Implementation verification 2026-10-03
 
 The audit repair implementation adds seven Skills/seven schemas, shared artifact gates, v2 document references, separate fact catalogs, two templates, completeness annotations, explicit-input runs/cache invalidation, locked reviewed-pair persistence and dependency preflight. Historical results below remain historical.
 

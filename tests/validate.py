@@ -350,6 +350,20 @@ def architecture_check():
     entrypoints = find_missing_entrypoints(modules)
     require(not entrypoints, f"command modules stay executable: {entrypoints}")
 
+def legacy_path_check():
+    """The retired top-level data directories stay unused by code and Skills."""
+    pattern = re.compile(r"(?<![\w/])(profile|jobs)/")
+    sources = {}
+    for path in sorted((ROOT / "scripts").rglob("*.py")):
+        sources[str(path.relative_to(ROOT))] = path.read_text(encoding="utf-8")
+    for path in sorted((ROOT / ".agents").rglob("*.md")):
+        sources[str(path.relative_to(ROOT))] = path.read_text(encoding="utf-8")
+    for path in sorted((ROOT / ".codex" / "agents").glob("*.toml")):
+        sources[str(path.relative_to(ROOT))] = path.read_text(encoding="utf-8")
+    for name, text in sources.items():
+        found = pattern.search(text)
+        require(found is None, f"retired directory referenced in {name}: {found.group(0) if found else ''}")
+
 def instruction_contract_check():
     """Behavioural rules stay documented, now at their authoritative source."""
     texts = instruction_texts()
@@ -383,7 +397,7 @@ def instruction_contract_check():
 def main():
     config_check(); skills_check(); schema_check(); fixtures_check(); workspace_check()
     instruction_ownership_check(); instruction_contract_check(); instruction_link_check()
-    referenced_entry_points_check(); architecture_check()
+    referenced_entry_points_check(); architecture_check(); legacy_path_check()
     print("PASS: configuration, Skills/links, schemas, Job Tailoring regression, refinement provenance and hash binding, persistence gates, contracts K-AA, workspace design, rule ownership, and architecture rules")
     print("NOTE: routing and reviewer behavior remain instruction-level contracts; static checks cannot establish semantic support, live discovery, or independent review.")
 if __name__ == "__main__":
