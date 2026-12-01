@@ -16,6 +16,21 @@ from scripts.artifact_utils import load_json
 
 STAGES = ('evidence', 'discovery', 'draft', 'quality', 'review', 'presentation', 'persist')
 
+
+INVALIDATION_RULES = (
+    'A changed or newly registered input invalidates evidence and every later stage.',
+    'A changed stage artifact invalidates that stage and every later stage.',
+    'Changed presentation artifacts invalidate presentation and later stages only, so the '
+    'text review is kept while visual acceptance must be redone.',
+)
+
+COMPLETION_RULE = (
+    'A COMPLETE stage records its artifacts and their byte hashes. It does not mean the '
+    'stage passed its own review or acceptance gate: delivery still needs the current '
+    'review verdict and per-format visual acceptance.'
+)
+
+
 def fingerprint(path):
     path = Path(path)
     data = path.read_bytes()
@@ -64,6 +79,15 @@ def _load(root):
         raise ArtifactValidationError('Invalid run manifest identity')
     if set(manifest['stages']) != set(STAGES):
         raise ArtifactValidationError('Invalid manifest stages')
+    # Older manifests may predate the audit collections; keep their recorded data.
+    manifest.setdefault('inputs', {})
+    manifest.setdefault('cache', {})
+    manifest.setdefault('events', [])
+    metrics = manifest.setdefault('metrics', {})
+    for key, default in (('source_reads', 0), ('cache_hits', 0), ('rewrite_rounds', 0), ('token_usage', None)):
+        metrics.setdefault(key, default)
+    for stage in STAGES:
+        manifest['stages'][stage].setdefault('artifacts', {})
     return manifest
 
 
@@ -222,7 +246,7 @@ def cached_index(root, source):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(epilog=COMPLETION_RULE + ' ' + ' '.join(INVALIDATION_RULES))
     sub = parser.add_subparsers(dest='command', required=True)
     start = sub.add_parser('start')
     start.add_argument('--output-root', required=True)
@@ -239,6 +263,9 @@ def main(argv=None):
     done.add_argument('--stage', choices=STAGES, required=True)
     done.add_argument('--artifact', action='append', required=True)
     done.add_argument('--elapsed-seconds', type=float, default=0)
+    done.add_argument('--source-reads', type=int, default=0)
+    done.add_argument('--rewrite-rounds', type=int, default=0)
+    done.add_argument('--token-usage', type=int)
     args = parser.parse_args(argv)
     try:
         if args.command == 'start':
@@ -248,7 +275,8 @@ def main(argv=None):
         elif args.command == 'register':
             result = register_inputs(args.run_dir, args.input)
         else:
-            result = complete_stage(args.run_dir, args.stage, args.artifact, args.elapsed_seconds)
+            result = complete_stage(args.run_dir, args.stage, args.artifact, args.elapsed_seconds,
+                                    args.source_reads, args.rewrite_rounds, args.token_usage)
         print(json.dumps(result, ensure_ascii=True))
         return 0
     except (OSError, ValueError, KeyError, TypeError) as exc:

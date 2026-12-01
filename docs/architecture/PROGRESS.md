@@ -76,3 +76,15 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 路径矩阵 | 路径规则矩阵已写入[实施计划](IMPLEMENTATION_PLAN.md#路径规则矩阵) |
 | 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：72 项通过，2 项跳过。`python tests/validate.py` 通过。新增 `tests/test_workspace_paths.py` 9 项 |
 | 未覆盖 | 断电强原子性与后台自动恢复不在本批承诺范围内，仍按现有流程由人检查备份与两个哈希 |
+
+## 2026-12-01 · G03 运行状态与缓存
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 失效规则 | 规则由代码和文档同时固定：输入变化或新增注册输入使 evidence 起失效；阶段产物变化使该阶段起失效；仅呈现产物变化只使 presentation 起失效，文字审查保留、视觉验收重做。规则表写入[运行与续跑](../../.agents/skills/resume-pipeline/references/runtime-operations.md) |
+| 阶段完成与审查的区别 | `run_state` 命令说明现在明确写出：COMPLETE 只记录阶段产物及其字节哈希，不代表该阶段通过了自己的审查或验收门槛，交付仍需要当前审查结论与逐格式视觉验收 |
+| 可达能力 | `run_state complete` 新增 `--source-reads`、`--rewrite-rounds`、`--token-usage`。这些计数器此前只存在于 Python 接口，文档承诺的读取次数、改写轮次与令牌统计无法从命令行记录 |
+| 旧 manifest 兼容 | 读取旧 manifest 时补齐缺失的 `inputs`、`cache`、`events`、`metrics` 与各阶段 `artifacts`，保留已有数据。此前缺少 `events` 的旧 manifest 在失效时会直接抛错，缺少 `metrics` 时统计无法使用 |
+| 缓存依赖 | 缓存登记复用 G02 的配对路径约定。复用资产的回执必须先注册为输入并纳入依赖，否则拒绝登记 |
+| 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：81 项通过，2 项跳过。`python tests/validate.py` 通过。新增 `tests/test_run_state.py` 9 项，覆盖失效表、指标记录、刷新落盘、旧 manifest 与回执依赖 |
+| 未覆盖 | 真实 Codex 续跑与视觉验收仍未实测；异常锁恢复仍按现有流程由人检查 |
