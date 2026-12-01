@@ -71,6 +71,67 @@ def write_fake_converter(directory, name='converter.py'):
     path.write_text(FAKE_CONVERTER, encoding='utf-8')
     return path
 
+
+REVERSED_CONVERTER = '''"""A stand-in converter that writes every line backwards into the content stream.
+
+The page reads the same way, but the glyphs reach the PDF in the reverse
+order, which is what a real converter may do.
+"""
+import sys
+from pathlib import Path
+
+from docx import Document
+from reportlab.lib.pagesizes import A4
+from reportlab.pdfbase.pdfmetrics import stringWidth
+from reportlab.pdfgen.canvas import Canvas
+
+args = sys.argv[1:]
+outdir = Path(args[args.index('--outdir') + 1])
+source = Path(args[-1])
+width, height = A4
+margin = 48.2
+canvas = Canvas(str(outdir / (source.stem + '.pdf')), pagesize=A4)
+y = height - margin
+canvas.setFont('Helvetica', 10.5)
+
+def lines(text):
+    current = ''
+    for word in text.split(' '):
+        candidate = word if not current else current + ' ' + word
+        if stringWidth(candidate, 'Helvetica', 10.5) <= width - 2 * margin:
+            current = candidate
+        else:
+            if current:
+                yield current
+            current = word
+    if current:
+        yield current
+
+for paragraph in Document(str(source)).paragraphs:
+    for line in lines(paragraph.text.replace('\\t', '    ')):
+        placed = []
+        x = margin
+        for char in line:
+            placed.append((char, x))
+            x += stringWidth(char, 'Helvetica', 10.5)
+        for char, position in reversed(placed):
+            canvas.drawString(position, y, char)
+        y -= 14
+        if y < margin:
+            canvas.showPage()
+            canvas.setFont('Helvetica', 10.5)
+            y = height - margin
+canvas.save()
+'''
+
+
+def write_reversed_converter(directory, name='reversed_converter.py'):
+    """Write a stand-in converter whose content stream runs backwards."""
+    path = Path(directory) / name
+    path.write_text(REVERSED_CONVERTER, encoding='utf-8')
+    return path
+
+
 def job():
     catalog = {'schema_version':1,'evidence':[{'id':'E-1','status':'VERIFIED','source_type':'RAW_SOURCE','fact':'Example Person','source_file':'synthetic.md','source_location':'line 1','quote':'Example Person'}]}
     draft = seal({'schema_version':2,'draft_id':'D-1','claims':[{'id':'C-1','text':'Example Person','evidence_ids':['E-1']}],'document':{'language':'en','header':{'name_claim_id':'C-1','contact_claim_ids':[]},'sections':[]}})

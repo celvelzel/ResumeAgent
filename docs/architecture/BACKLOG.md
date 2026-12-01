@@ -19,6 +19,7 @@
 | G12 视觉能力增强 | P1 / M | G04 | 已完成 | `scripts/presentation/`、`render_resume`、排版测试与指令文档 |
 | G13 远端 CI 与分支保护 | P1 / S | G06、G11 | 已完成 | 流水线、CI 文档、决策记录 |
 | G14 远端视觉门禁 | P1 / M | G12、G13 | 已完成 | `tests/visual_check.py`、流水线视觉 job、CI 文档与决策记录 |
+| G15 真实渲染暴露的缺陷修复 | P1 / M | G14 | 已完成 | `docx_format`、`docx_render`、`pdf_format`、渲染测试与决策记录 |
 
 ## G00 · 固定真实入口与旧数据
 

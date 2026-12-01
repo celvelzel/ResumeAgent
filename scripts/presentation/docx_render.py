@@ -14,7 +14,7 @@ from pathlib import Path
 
 from scripts.errors import ArtifactValidationError
 from scripts.presentation.layout_audit import docx_geometry
-from scripts.presentation.pdf_format import extracted_text, ordered_coverage
+from scripts.presentation.pdf_format import ordered_coverage, reading_order_text
 from scripts.presentation.text_layout import normalized_text
 
 
@@ -70,14 +70,16 @@ def audit_rendered_pages(pdf_path, blocks, geometry, settings):
     from pypdf import PdfReader
     import pdfplumber
     reader = PdfReader(str(pdf_path))
-    text = normalized_text(extracted_text(reader))
-    missing, ordered = ordered_coverage(blocks, text)
     area = geometry['text_area']
     bounds_violations = []
     overlaps = []
     sizes = []
     empty_pages = []
     with pdfplumber.open(str(pdf_path)) as pdf:
+        # The coverage is judged on the page as a reader sees it: a converter
+        # may write the content stream in another order than it renders.
+        text = normalized_text(reading_order_text(pdf.pages))
+        missing, ordered = ordered_coverage(blocks, text)
         for number, page in enumerate(pdf.pages, 1):
             if not any((char['text'] or '').strip() for char in page.chars):
                 empty_pages.append(number)
@@ -100,6 +102,8 @@ def audit_rendered_pages(pdf_path, blocks, geometry, settings):
     ok = not missing and not bounds_violations
     return {'status': 'PASS' if ok else 'FAIL',
             'coverage': {'passed': not missing, 'missing_claim_ids': missing, 'rendered_claim_ids': ordered},
+            'text_order': {'passed': not missing,
+                           'method': 'glyph positions on the rendered page; whitespace normalized'},
             'page_count': len(reader.pages),
             'empty_pages': empty_pages,
             'bounds': {'passed': not bounds_violations, 'violations': bounds_violations},

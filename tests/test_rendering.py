@@ -11,8 +11,11 @@ from scripts.artifact_utils import canonical_hash
 from scripts.errors import ArtifactValidationError
 from scripts.render_resume import render_resume, document_blocks
 from scripts.preflight import preflight, discover_font
+from scripts.presentation.pdf_format import extracted_text, reading_order_text
+from scripts.presentation.text_layout import normalized_text
 from scripts.templates import load_template
-from synthetic_data import resume_demo, job, review, seal, write_fake_converter
+from synthetic_data import (resume_demo, job, review, seal, write_fake_converter,
+                            write_reversed_converter)
 
 # Exporting needs a font that covers the sample text. A host without one cannot
 # run these assertions at all, so say so instead of reporting a false failure.
@@ -222,6 +225,74 @@ class VisualAcceptanceTests(unittest.TestCase):
             render_resume(d,c,self.output,review=review(d,'PENDING',catalog=c),preview=True,
                           converter=str(broken))
         self.assertFalse(self.output.exists())
+
+    @requires_font
+    def test_a_converter_may_write_the_glyphs_in_another_order(self):
+        d,c=resume_demo()
+        converter=write_reversed_converter(self.root)
+        render_resume(d,c,self.output,review=review(d,'PENDING',catalog=c),preview=True,
+                      converter=str(converter))
+        docx=self.report()['formats']['docx']
+        self.assertEqual(docx['visual_qa']['status'],'RENDERED')
+        self.assertEqual(docx['render_audit']['coverage']['missing_claim_ids'],[])
+        self.assertTrue(docx['render_audit']['text_order']['passed'])
+        # The fixture only proves something when the stream order really differs.
+        import pdfplumber
+        from pypdf import PdfReader
+        converted=self.output/'resume-preview-docx.pdf'
+        stream=normalized_text(extracted_text(PdfReader(str(converted))))
+        with pdfplumber.open(str(converted)) as pdf:
+            seen=normalized_text(reading_order_text(pdf.pages))
+        name=normalized_text('Synthetic Example Alex Chen')
+        self.assertNotEqual(stream,seen)
+        self.assertIn(name,seen)
+        self.assertNotIn(name,stream)
+
+    @requires_font
+    def test_the_docx_names_the_selected_font_instead_of_a_theme_font(self):
+        d,c=resume_demo()
+        render_resume(d,c,self.output,review=review(d,'PENDING',catalog=c),preview=True)
+        from docx import Document
+        from docx.oxml.ns import qn
+        document=Document(str(self.output/'resume-preview.docx'))
+        family=self.report()['font']['family']
+        def fonts_of(element):
+            rpr=element.find(qn('w:rPr'))
+            return None if rpr is None else rpr.find(qn('w:rFonts'))
+        for style_name in ('Normal','Title','Heading 1'):
+            fonts=fonts_of(document.styles[style_name].element)
+            self.assertIsNotNone(fonts,style_name)
+            for key in ('ascii','hAnsi','eastAsia','cs'):
+                self.assertEqual(fonts.get(qn('w:'+key)),family,style_name)
+            for key in ('asciiTheme','hAnsiTheme','eastAsiaTheme','cstheme'):
+                self.assertIsNone(fonts.get(qn('w:'+key)),style_name)
+        for paragraph in document.paragraphs:
+            for run in paragraph.runs:
+                fonts=fonts_of(run._element)
+                if fonts is None:
+                    continue
+                for key in ('ascii','hAnsi','eastAsia','cs'):
+                    self.assertEqual(fonts.get(qn('w:'+key)),family)
+                self.assertIsNone(fonts.get(qn('w:asciiTheme')))
+        name_run=document.paragraphs[0].runs[0]
+        self.assertEqual(fonts_of(name_run._element).get(qn('w:eastAsia')),family)
+
+    @requires_font
+    def test_the_docx_styles_follow_the_template_not_the_default_template(self):
+        d,c=resume_demo()
+        render_resume(d,c,self.output,review=review(d,'PENDING',catalog=c),preview=True)
+        from docx import Document
+        from docx.oxml.ns import qn
+        document=Document(str(self.output/'resume-preview.docx'))
+        settings=load_template('en-classic')
+        title=document.styles['Title'].element
+        self.assertIsNone(title.find(qn('w:pPr')).find(qn('w:pBdr')))
+        self.assertIsNone(title.find(qn('w:rPr')).find(qn('w:spacing')))
+        heading=document.styles['Heading 1'].element
+        self.assertIsNone(heading.find(qn('w:rPr')).find(qn('w:b')))
+        border=heading.find(qn('w:pPr')).find(qn('w:pBdr')).find(qn('w:bottom'))
+        self.assertEqual(border.get(qn('w:color')),settings['accent_color'][1:])
+        self.assertEqual(border.get(qn('w:val')),'single')
 
 
 if __name__=='__main__':unittest.main()

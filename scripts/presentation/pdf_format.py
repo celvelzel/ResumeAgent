@@ -133,10 +133,14 @@ def write_pdf(path, blocks, settings, font, preview):
             'page_count': page, 'content_bounds': [margin, bottom, page_width - margin, top]}
 
 def extracted_text(reader, content_bounds=None):
-    """The text of a PDF in reading order.
+    """The text a PDF's content stream carries, in the order it was written.
 
     With content bounds, only text inside that area is taken, which drops the
     page header and footer the writer draws outside the content area.
+
+    The writer emits its own text in reading order, so this is the reading
+    order for the PDFs this module produces. A converter may write glyphs in
+    any order; `reading_order_text` measures those pages instead.
     """
     extracted = []
     for page in reader.pages:
@@ -150,6 +154,16 @@ def extracted_text(reader, content_bounds=None):
                 extracted.append(text)
         page.extract_text(visitor_text=visitor)
     return ''.join(extracted)
+
+
+def reading_order_text(pages):
+    """The text of the given pages in the order a reader sees it.
+
+    A converter may write the glyphs of one line into the content stream in a
+    different order than they appear on the page. The characters' positions
+    are what a reader sees, so the order comes from them.
+    """
+    return '\n'.join(page.extract_text() or '' for page in pages)
 
 
 def ordered_coverage(blocks, text):

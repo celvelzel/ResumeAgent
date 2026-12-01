@@ -264,3 +264,15 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 新增测试 | `tests/test_visual_check.py` 8 项：渲染通过、降级通过、缺转换器但要求渲染被拒、缺页面图像被拒、渲染状态无图像被拒、审计失败被拒、`delivery_ready` 为真被拒、缺报告被拒 |
 | 本地验证 | `python -m unittest discover -s tests -p "test_*.py"`：129 项通过。`python tests/validate.py` 通过。检查器对本地真实渲染输出实跑通过：替身转换器渲染时 docx 1 页、1 张页面图像、转换 PDF 存在；无转换器时走降级分支 |
 | 未覆盖 | 真实 LibreOffice 的排版差异、字体替换与分页仍未实测，本批的远端运行结果尚未取得；转换器换页与断行差异只能由远端运行暴露 |
+
+## 2026-12-01 · G15 真实渲染暴露的字体与顺序缺陷
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 远端发现 | G14 推送后的远端运行：英文样例完整通过渲染契约，中文样例失败。审计报 `missing_claim_ids: ["CL-1"]`，即姓名"合成示例 张晨"在转换后的页面里找不到。运行产物 `visual-pages` 里的页面图像与报告一起取回，逐项定位后确认是两个独立缺陷 |
+| 缺陷一 · 字体 | DOCX 的 Title 与 Heading 1 样式里同时留着 python-docx 默认模板的 `w:asciiTheme`、`w:eastAsiaTheme` 等主题字体属性。查看器按主题字体解析，忽略我们写入的 `w:ascii="SimSun"`，于是姓名落到 MS-Gothic、"张"落到 MicrosoftYaHei，正文却正确使用 SimSun。两种格式呈现的不是同一份简历。修复：清除使用到的样式及其链接字符样式上的全部主题字体属性，并把 ascii/hAnsi/eastAsia/cs 直接写到每个 run 上 |
+| 缺陷二 · 顺序 | 转换后的页面按 PDF 内容流顺序判断文字覆盖。转换器可以把一行字形按任意顺序写进内容流，"晨"先于"张"写入，视觉顺序却相反，于是"张晨"被判为丢失，而页面本身是对的。修复：转换页的覆盖与顺序改用页面的视觉阅读顺序（按字形位置），复用的仍是 `pdf_format.ordered_coverage` 这一份实现。`pdf_format.extracted_text` 保留给本模块自己写的 PDF，它的文档字符串已写明内容流顺序只在自产文件上等于阅读顺序 |
+| 一致性 · 装饰 | 默认模板给姓名段落带了 PDF 设计里没有的蓝线与字间距，章节标题带加粗，而 PDF 在章节标题下画一条强调色细线。两边因此不是同一份简历。修复：姓名样式去掉装饰，章节标题去掉加粗，并按模板的强调色补上 PDF 同样会画的那条线；两种格式的段落间距都回到模板设置 |
+| 新增测试 | `tests/test_rendering.py` 三项：转换器把字形倒序写入时导出仍然通过（替身转换器 `write_reversed_converter` 逐字反序绘制，页面看着一样）；DOCX 使用的样式与每个 run 都写明选定字体且不含主题字体引用；DOCX 样式按模板而不是默认模板设置。变异测试确认三项在对应修复被还原时全部失败 |
+| 本地验证 | `python -m unittest discover -s tests -p "test_*.py"`：132 项通过。`python tests/validate.py` 通过 |
+| 未覆盖 | 本批修复后的远端渲染尚未重跑，中文页面的实际呈现要等下一次远端运行与人工查看页面图像；DOCX 没有页码字段，PDF 有页码，这一格式差异本批未处理 |
