@@ -33,6 +33,20 @@ jobs:
       - name: Require a runtime that can render Chinese text
         run: python -m scripts.preflight --text "简历 Resume"
 
+      # The DOCX render path needs an explicitly configured converter, and the
+      # workflow never discovers a desktop install on its own. This step only
+      # states what the runner has, so a green run never implies a rendered
+      # DOCX. The converter path itself is covered by the regression suite.
+      - name: Report the DOCX converter capability of this runner
+        shell: pwsh
+        run: |
+          $found = Get-Command soffice -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $found) {
+            $found = Get-Item 'C:\Program Files\LibreOffice\program\soffice.exe' -ErrorAction SilentlyContinue
+          }
+          if ($found) { Write-Output "DOCX converter available: $($found.Source)" }
+          else { Write-Output "DOCX converter unavailable on this runner; the DOCX render path is not exercised here" }
+
       - name: Static contracts, rule ownership and architecture rules
         run: python tests/validate.py
 

@@ -17,6 +17,7 @@
 | G10 遗留目录退役 | P2 / S | G07 | 已完成 | 顶层 `profile/`、`jobs/`、`.gitignore` 旧忽略规则 |
 | G11 路径身份归一 | P1 / S | 无 | 已完成 | `workspace_paths`、`persist_refinement`、路径相关测试 |
 | G12 视觉能力增强 | P1 / M | G04 | 已完成 | `scripts/presentation/`、`render_resume`、排版测试与指令文档 |
+| G13 远端 CI 与分支保护 | P1 / S | G06、G11 | 已完成 | 流水线、CI 文档、决策记录 |
 
 ## G00 · 固定真实入口与旧数据
 

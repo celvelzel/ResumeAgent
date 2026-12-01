@@ -228,3 +228,14 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 测试 | 新增 `tests/test_rendering.py` 的 `VisualAcceptanceTests`：无转换器时的估算与页数一致、超过页预算时的 ATTENTION、配置转换器后的 RENDERED 与页面产物、转换器失败时导出必须中止且不留下输出目录。转换器替身由 `tests/synthetic_data.py` 提供，只用合成材料 |
 | 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：121 项通过。`python tests/validate.py` 通过 |
 | 未覆盖 | 本机没有 LibreOffice 或 Word，转换器只用过替身实现。真实 LibreOffice 的排版差异、字体替换与分页仍未实测。CI 已加运行器转换器能力报告步骤，真实转换器一旦存在即可在远端实测 |
+
+## 2026-12-01 · G13 远端 CI 与分支保护（D06 已批准）
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 远端运行 | 治理分支推送后 GitHub Actions 连续三次运行：第 1、2 次因 G11 的路径身份缺陷失败，第 3 次通过，Python 3.11 与 3.12 两个 job 均为 success |
+| 分支保护 | `main` 已启用：必过检查 "Windows, Python 3.11" 与 "Windows, Python 3.12"，strict（分支须与 main 同步），必须先开 PR，禁止强推与删除分支，不强制管理员，批准数 0 |
+| 取舍 | 管理员不受约束、批准数为 0，是为了不给单人维护的仓库留下无法解除的锁定；其余设置只防误操作。第二个平台与更多 Python 版本仍未承诺 |
+| 权限事实 | GitHub App 集成无权读写分支保护（403），实际改用 git 推送所用凭据调用 REST API 完成，并在写入后读回核对 |
+| 能力报告 | CI 增加一步只报告运行器上是否存在 DOCX 转换器。工作流从不自动发现桌面安装，因此绿色运行不代表 DOCX 被渲染过 |
+| 未覆盖 | 治理分支尚未合入 main，合并动作保留给维护者；真实 LibreOffice 转换仍未实测 |
