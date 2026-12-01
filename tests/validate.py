@@ -12,7 +12,10 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from scripts.artifact_utils import canonical_hash, validate_job, validate_refinement
+from architecture_rules import (find_cycles, find_duplicate_definitions, find_layer_violations,
+                                find_missing_entrypoints, find_rogue_writers, read_modules)
 ROLES = ("jd_researcher", "evidence_mapper", "resume_reviewer")
 SKILLS = ("resume-pipeline", "resume-tailoring", "resume-bullet-writer", "resume-quantifier", "tech-resume-optimizer", "resume-ats-optimizer", "resume-layout")
 SCHEMAS = ("jd-analysis", "evidence-map", "resume-draft", "review-report", "refined-experience", "evidence-catalog", "quality-plan")
@@ -332,6 +335,21 @@ def referenced_entry_points_check():
     for module in sorted(set(re.findall(r"-m\s+scripts\.([a-z_]+)", joined))):
         require((ROOT / "scripts" / f"{module}.py").is_file(), f"referenced CLI exists: scripts.{module}")
 
+def architecture_check():
+    """Structural rules that keep the module boundaries from eroding again."""
+    modules = read_modules()
+    require(modules, "production modules discovered")
+    cycles = find_cycles(modules)
+    require(not cycles, f"no import cycles: {cycles}")
+    violations = find_layer_violations(modules)
+    require(not violations, f"dependencies point downwards: {violations}")
+    duplicates = find_duplicate_definitions(modules)
+    require(not duplicates, f"one definition per symbol: {duplicates}")
+    writers = find_rogue_writers(modules)
+    require(not writers, f"only writer modules touch the filesystem: {writers}")
+    entrypoints = find_missing_entrypoints(modules)
+    require(not entrypoints, f"command modules stay executable: {entrypoints}")
+
 def instruction_contract_check():
     """Behavioural rules stay documented, now at their authoritative source."""
     texts = instruction_texts()
@@ -365,8 +383,8 @@ def instruction_contract_check():
 def main():
     config_check(); skills_check(); schema_check(); fixtures_check(); workspace_check()
     instruction_ownership_check(); instruction_contract_check(); instruction_link_check()
-    referenced_entry_points_check()
-    print("PASS: configuration, Skills/links, schemas, Job Tailoring regression, refinement provenance and hash binding, persistence gates, contracts K-AA, workspace design, and rule ownership")
+    referenced_entry_points_check(); architecture_check()
+    print("PASS: configuration, Skills/links, schemas, Job Tailoring regression, refinement provenance and hash binding, persistence gates, contracts K-AA, workspace design, rule ownership, and architecture rules")
     print("NOTE: routing and reviewer behavior remain instruction-level contracts; static checks cannot establish semantic support, live discovery, or independent review.")
 if __name__ == "__main__":
     try: main()

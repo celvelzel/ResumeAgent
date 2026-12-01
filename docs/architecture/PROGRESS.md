@@ -119,3 +119,19 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 反向验证 | 变异测试确认新约束会失败：把真值层级复制进 `AGENTS.md` 报“规则只应出现一次”，删掉 `AGENTS.md` 指向证据约定的引用报“未指向规则权威来源”；链接检查当场发现并修正了 `content-completeness.md` 的相对路径层级错误 |
 | 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：88 项通过，2 项跳过。`python tests/validate.py` 通过 |
 | 未覆盖 | 无 JD、岗位定制、旧资产复用、冲突回问与单 Agent 待审五类合成任务的真实 Codex 路由与角色调用仍未实测，本批只固化指令边界与静态约束 |
+
+## 2026-12-01 · G06 持续集成与可执行架构规则
+
+| 项目 | 实际结果 |
+| --- | --- |
+| CI | 新增 `.github/workflows/ci.yml`，在 `windows-latest` 上以 Python 3.11 与 3.12 运行安装依赖、能力预检、静态校验与合成回归四条步骤。步骤命令与本地命令一一对应，CI 与本地使用同一条测试命令 |
+| 能力如实上报 | `python -m scripts.preflight --text "简历 Resume"` 同时作为能力报告和门槛：缺少覆盖中文字形的字体或必需包时步骤失败，不会因为跳过测试而显示为通过。Poppler 与显式 DOCX 转换器的缺失按既有语义记录为能力缺口，不冒充已具备 |
+| 架构规则引擎 | 新增 `tests/architecture_rules.py`。每条规则是"模块名到源码"的纯函数，可脱离代码树单独验证。新增 `tests/test_architecture.py` 14 项：5 项验证真实代码树满足规则，9 项用必须失败的样例证明规则确实会拦截 |
+| 五条规则 | 无导入环；依赖方向向下（foundation → domain → service → entry）；关键符号单一定义点（证据遍历、规范哈希、路径校验、Schema 读取、配对命名、审计时间等 20 项）；只有写入方模块可以写文件系统；定义 `main()` 的模块必须带 `__main__` 守卫 |
+| 入口守卫规则的价值 | 该规则直接针对 G04 暴露的真实缺陷：重写渲染器时丢失 `__main__` 守卫，命令行会空跑并以退出码 0 返回，契约测试因此失败。规则现在把这类回归挡在 CI 之前 |
+| 静态校验接入 | `tests/validate.py` 新增 `architecture_check()`，与 unittest 一起执行，架构约束在两条命令里都被检查 |
+| 无字体环境 | `tests/test_rendering.py` 的七项导出用例在环境没有可用字体时显式跳过并说明原因，与 G00 的目录链接用例同一处理方式。模拟无字体环境验证：10 项用例中 7 项跳过、3 项仍执行。有字体的环境全部实跑 |
+| 规则自检 | 真实代码树读取到 19 个模块；把 `content_quality` 从写入方名单中移除后，规则立即报告该模块越权写文件，确认规则不是空转 |
+| 文档 | 新增 [CI 与架构规则](CI.md)，说明流水线步骤、拦截范围、五条规则与新增模块时的处理方式，并在 README 的校验小节链接 |
+| 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：102 项通过，2 项跳过。`python tests/validate.py` 通过 |
+| 未覆盖 | CI 工作流尚未在远端实际运行，支持矩阵、分支保护与远端必过开关仍是 D06 待确认事项；真实 Codex 路由、独立审查与页面视觉验收仍未实测 |

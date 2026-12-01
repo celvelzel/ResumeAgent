@@ -1,0 +1,42 @@
+# CI 与可执行架构规则
+
+[实施计划](IMPLEMENTATION_PLAN.md) · [任务池](BACKLOG.md) · [决策记录](DECISIONS.md) · [进度](PROGRESS.md)
+
+## 流水线
+
+`.github/workflows/ci.yml` 在 `windows-latest` 上以 Python 3.11 和 3.12 各跑一遍，步骤与本地命令一一对应：
+
+| 步骤 | 命令 | 拦截什么 |
+| --- | --- | --- |
+| 安装依赖 | `python -m pip install -r requirements.txt` | 锁定版本与当前解释器不兼容 |
+| 运行能力 | `python -m scripts.preflight --text "简历 Resume"` | 缺少覆盖中文字形的字体、缺少必需包 |
+| 静态合同 | `python tests/validate.py` | 角色注册、Schema、规则归属、架构规则、隐私边界 |
+| 合成回归 | `python -m unittest discover -s tests -p "test_*.py"` | 行为契约回归 |
+
+字体步骤同时是能力报告和门槛：没有可用字体就无法验证渲染契约，工作流不能因为跳过测试而显示为通过。`tests/test_rendering.py` 在无字体环境下会显式跳过并说明原因，供没有字体的本地环境使用。
+
+支持矩阵、分支保护和远端必过开关仍是待确认事项（D06）。本工作流只表示一个可运行的基线，不代表对更多系统或版本的承诺。
+
+## 架构规则
+
+规则实现位于 `tests/architecture_rules.py`，每条都是"模块名到源码"的纯函数，便于用必须失败的样例验证。由 `tests/test_architecture.py` 同时验证真实代码树满足规则、以及规则本身能拒绝已知坏形状。
+
+| 规则 | 判据 |
+| --- | --- |
+| 无循环依赖 | `scripts` 包内没有导入环 |
+| 依赖方向向下 | foundation → domain → service → entry，低层不得导入高层 |
+| 单一定义点 | 关键符号只在一个模块定义（证据遍历、规范哈希、路径校验、Schema 读取、配对命名、审计时间等 20 项） |
+| 写入归属 | 只有写入方模块可以写文件系统，领域与合同模块只读 |
+| 入口可用 | 定义 `main()` 的模块必须带 `__main__` 守卫，否则命令行会空跑并以 0 退出 |
+
+新增模块时：先在 `tests/architecture_rules.py` 的 `LAYERS` 中定层。若模块需要写文件，把它加入 `WRITER_MODULES`，这是一次需要解释的决定。不要靠放宽规则来通过检查。
+
+## 本地复现
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.preflight --text "简历 Resume"
+.\.venv\Scripts\python.exe tests/validate.py
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
+```
+
+`tests/validate.py` 与 CI 使用同一条命令。静态检查不能证明模型判断正确、独立审查真的发生或视觉页面验收通过，这些仍需在真实 Codex 任务与实际渲染环境中确认。

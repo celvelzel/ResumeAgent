@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# Baseline only. The support matrix and branch protection are still an open
+# decision (D06); this workflow must not be read as a commitment to more.
+jobs:
+  windows-baseline:
+    name: Windows, Python ${{ matrix.python-version }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install pinned dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+
+      # Reports the interpreter, packages, Poppler, converter and font, and
+      # fails when a font cannot cover the text. A fontless runner cannot
+      # verify the rendering contract, so it must not look green.
+      - name: Require a runtime that can render Chinese text
+        run: python -m scripts.preflight --text "简历 Resume"
+
+      - name: Static contracts, rule ownership and architecture rules
+        run: python tests/validate.py
+
+      - name: Executable synthetic regression
+        run: python -m unittest discover -s tests -p "test_*.py" -v

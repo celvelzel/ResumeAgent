@@ -13,6 +13,21 @@ from scripts.preflight import preflight, discover_font
 from scripts.templates import load_template
 from synthetic_data import resume_demo, job, review, seal
 
+# Exporting needs a font that covers the sample text. A host without one cannot
+# run these assertions at all, so say so instead of reporting a false failure.
+FONT_AVAILABLE = discover_font('简历 Resume').get('status') == 'AVAILABLE'
+NO_FONT = 'no usable font in this environment; rendering assertions not executed'
+
+
+def requires_font(test):
+    """Mark one export test as needing a usable font."""
+    def wrapper(self):
+        if not FONT_AVAILABLE:
+            self.skipTest(NO_FONT)
+        return test(self)
+    wrapper.__name__ = test.__name__
+    return wrapper
+
 
 class RenderingTests(unittest.TestCase):
     def setUp(self):
@@ -31,6 +46,7 @@ class RenderingTests(unittest.TestCase):
         self.assertTrue(report['formats']['docx']['exact_text_and_order'])
         self.assertEqual(report['formats']['docx']['visual_qa']['status'],'UNVERIFIED')
         self.assertFalse(report['delivery_ready'])
+    @requires_font
     def test_final_gate_preview_and_overwrite(self):
         d,c=resume_demo()
         with self.assertRaises(ArtifactValidationError):render_resume(d,c,self.output)
@@ -43,6 +59,7 @@ class RenderingTests(unittest.TestCase):
         from docx import Document
         self.assertIn('PREVIEW',Document(str(self.output/'resume-preview.docx')).sections[0].header.paragraphs[0].text)
         with self.assertRaises(ArtifactValidationError):render_resume(d,c,self.output,review=review(d,catalog=c))
+    @requires_font
     def test_many_claims_multipage_and_reorder(self):
         d,c=resume_demo(entry_count=7,bullets_per_entry=5)
         self.assertGreater(len(d['claims']),22)
@@ -54,6 +71,7 @@ class RenderingTests(unittest.TestCase):
         self.assertEqual(len(report['claim_order']),len(d['claims']))
         self.assertEqual(set(report['claim_order']),{x['id'] for x in d['claims']})
         self.assertEqual(report['formats']['pdf']['minimum_body_font_pt'],11)
+    @requires_font
     def test_cn_and_exact_escaped_multiline_text(self):
         d,c=resume_demo('zh-CN',entry_count=2)
         text='合成 & <tag> "引号"\r\nPython / FastAPI / 账户服务\t详情\nhttps://example.invalid/'+'VeryLongUnbrokenToken'*35
@@ -65,11 +83,13 @@ class RenderingTests(unittest.TestCase):
         self.assertEqual(report['formats']['pdf']['minimum_body_font_pt'],10.5)
         from docx import Document
         self.assertIn(text,[p.text for p in Document(str(self.output/'resume.docx')).paragraphs])
+    @requires_font
     def test_huge_single_claim_across_pages(self):
         d,c=job();d['claims'][0]['text']='LongUnbrokenToken'*1200;seal(d)
         render_resume(d,c,self.output,review=review(d,'PENDING',catalog=c),preview=True)
         self.assert_passed(self.report())
         self.assertGreater(self.report()['formats']['pdf']['page_count'],2)
+    @requires_font
     def test_style_change_and_stale_review(self):
         d,c=resume_demo();before=copy.deepcopy(d);r=review(d,catalog=c)
         render_resume(d,c,self.output,review=r)
@@ -95,6 +115,7 @@ class RenderingTests(unittest.TestCase):
         self.assertEqual(info['docx_converter']['status'],'UNAVAILABLE')
         d,c=job()
         with self.assertRaisesRegex(ArtifactValidationError,'Preflight blocked'):render_resume(d,c,self.output,review=review(d,catalog=c),font_path=self.root/'absent.ttf')
+    @requires_font
     def test_added_removed_claims(self):
         d,c=resume_demo();entry=d['document']['sections'][1]['entries'][0]
         removed=entry['bullet_claim_ids'].pop()
@@ -110,6 +131,7 @@ class RenderingTests(unittest.TestCase):
         result=subprocess.run([sys.executable,'-m','scripts.render_resume','--draft',str(p),'--catalog',str(p),'--output-dir',str(self.output)],capture_output=True,text=True)
         self.assertNotEqual(result.returncode,0)
         self.assertIn('Duplicate JSON key',json.loads(result.stdout)['error'])
+    @requires_font
     def test_section_kept_with_wrapped_title(self):
         d,c=resume_demo(entry_count=1,bullets_per_entry=1)
         education=d['document']['sections'][0]['entries'][0]
@@ -132,3 +154,4 @@ class RenderingTests(unittest.TestCase):
 
 
 if __name__=='__main__':unittest.main()
+
