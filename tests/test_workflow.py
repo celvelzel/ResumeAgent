@@ -16,6 +16,20 @@ from scripts.run_state import (
 from synthetic_data import refinement, resume_demo, review, seal
 
 
+def make_directory_link(link, target):
+    """Link a directory, skipping the test when the environment forbids links."""
+    if os.name == 'nt':
+        result = subprocess.run(['cmd','/c','mklink','/J',str(link),str(target)],
+                                capture_output=True, text=True)
+        if result.returncode:
+            raise unittest.SkipTest('directory junction unavailable: ' + (result.stderr or result.stdout).strip())
+    else:
+        try:
+            link.symlink_to(target, target_is_directory=True)
+        except OSError as exc:
+            raise unittest.SkipTest('directory symlink unavailable: ' + str(exc))
+
+
 def quality_plan(draft, catalog):
     by_id = {c['id']: c for c in draft['claims']}
     entries, bullets = [], []
@@ -140,11 +154,7 @@ class RunTests(unittest.TestCase):
         protected.mkdir(parents=True)
         output=fake/'workspace/outputs/redirect';output.mkdir(parents=True)
         junction=output/'runs'
-        if os.name=='nt':
-            subprocess.run(['cmd','/c','mklink','/J',str(junction),str(protected)],
-                           check=True,capture_output=True)
-        else:
-            junction.symlink_to(protected,target_is_directory=True)
+        make_directory_link(junction, protected)
         with patch.object(utils,'ROOT',fake):
             with self.assertRaises(ArtifactValidationError):start_run(output,[self.a])
         self.assertEqual(list(protected.iterdir()),[])
@@ -218,11 +228,7 @@ class PersistenceTests(unittest.TestCase):
         raw.mkdir(parents=True)
         original=raw/'example.json';original.write_text('Synthetic raw resume bytes')
         junction=raw.parent/'refined-experiences'
-        if os.name=='nt':
-            subprocess.run(['cmd','/c','mklink','/J',str(junction),str(raw)],
-                           check=True,capture_output=True)
-        else:
-            junction.symlink_to(raw,target_is_directory=True)
+        make_directory_link(junction, raw)
         with patch('scripts.persist_refinement.ROOT',fake):
             with self.assertRaises(ArtifactValidationError):
                 persist_refinement(self.asset,self.receipt,independent_review_authorized=True)

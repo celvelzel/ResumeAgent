@@ -36,3 +36,17 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 审计与计划 | 本文档所在计划提交 | 基线、依赖图、规则归属、兼容清单和任务顺序 | 后续实施待开始 |
 | G00 | 待实施 | 初始静态校验、40 项回归与预检已通过 | 冻结有明确外部调用方的公开行为，补最小对照用例 |
 | G01–G07 | 待实施 | 见任务池 | 按批次验收并记录实际迁移 |
+
+## 2026-12-01 · G00 建立契约基线
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 隔离 worktree | `C:/Develop/canvas/ResumeAgent/.worktrees/governance`，分支 `codex/architecture-governance-plan`。上一轮位于仓库外的 worktree 已超出可写范围并移除，其提交 `1a6d938` 保留在分支上。`.gitignore` 新增 `/.worktrees/`，隔离目录不进入版本控制 |
+| 新增契约测试 | `tests/test_contracts.py`，13 项。固定四组独立计算的规范哈希向量、六个 CLI 的参数与退出码、校验结果字段、run manifest 字段与阶段顺序、复用资产配对字节、导出文件名与 `delivery_ready` 语义 |
+| 哈希向量 | 用不依赖 `artifact_utils` 的独立脚本按文档算法计算后写入字面量，回归时不会被新实现自我验证 |
+| 退出码契约 | `validate_artifacts` 成功 0、校验不通过 1、读取或参数错误 2；参数缺失由 argparse 报告为用法文本而非 JSON。`content_quality` 成功 0、报告不通过 1、读取错误 2；`run_state`、`persist_refinement`、`render_resume` 错误统一输出 JSON |
+| 复用资产契约 | 配对保存写入与输入完全一致的字节，文件名仍为 `<slug>.json` 与 `<slug>.review.json`；缺少本任务授权时拒绝且不创建目录 |
+| 导出契约 | 预览产物固定为 `resume-preview.pdf`、`resume-preview.docx`、`presentation-report.json`，可用时附 `page-N.png`；预览与正式导出都保持 `delivery_ready: false`，PDF 视觉状态为 `UNVERIFIED` |
+| 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：53 项通过，2 项跳过。`python tests/validate.py` 通过 |
+| 环境限制 | 两项 junction 回归在当前沙箱内因 `mklink /J` 被拒绝而失败，且在未修改的 `master` worktree 同样失败，确认与本次改动无关。测试改为在环境无法创建目录链接时显式跳过并说明原因，在允许 junction 的机器上仍执行断言 |
+| 未覆盖 | 真实 Codex 路由、独立审查、PDF 与 DOCX 页面视觉验收仍未实测；本批只冻结可执行边界 |
