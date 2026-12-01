@@ -238,7 +238,7 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 取舍 | 管理员不受约束、批准数为 0，是为了不给单人维护的仓库留下无法解除的锁定；其余设置只防误操作。第二个平台与更多 Python 版本仍未承诺 |
 | 权限事实 | GitHub App 集成无权读写分支保护（403），实际改用 git 推送所用凭据调用 REST API 完成，并在写入后读回核对 |
 | 能力报告 | CI 增加一步只报告运行器上是否存在 DOCX 转换器。工作流从不自动发现桌面安装，因此绿色运行不代表 DOCX 被渲染过 |
-| 未覆盖 | 治理分支尚未合入 main，合并动作保留给维护者；真实 LibreOffice 转换仍未实测 |
+| 未覆盖 | 治理分支尚未合入 main，合并动作保留给维护者；真实 LibreOffice 转换仍未实测（两项已在文末 G18 关闭） |
 
 ## 2026-12-01 · G13b 远端必过校验与环境事实
 
@@ -286,7 +286,7 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 为什么现在做 | 这道门禁先以普通 job 上线，跑通真实转换后才进入必过名单。它第一次运行就找出并修掉了两个真实缺陷（G15），说明它拦得住问题，而不是只报告问题 |
 | 降级仍成立 | LibreOffice 装不上时视觉 job 仍然通过，但通过的是降级契约：报告如实记录没有转换器、DOCX 保持未验证。必过检查保证的是"视觉链路按运行器实际能力履行契约"，不是"每次都渲染成功" |
 | 权限事实 | 与 G13 相同，GitHub App 集成无权读写分支保护，实际用 git 推送凭据调用 REST API 完成 |
-| 剩余待办 | 合并到 `main` 保留给维护者；维护者本人的逐页视觉验收、真实 Codex 路由、独立审查角色与第二个平台仍未实测 |
+| 剩余待办 | 合并到 `main` 保留给维护者（已在 G18 完成）；维护者本人的逐页视觉验收、真实 Codex 路由、独立审查角色与第二个平台仍未实测 |
 
 ## 2026-12-01 · G17 第二个平台的试用
 
@@ -299,3 +299,16 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 试用结果 | Linux + Python 3.12.16：静态合同通过，合成回归 132 项中 131 项通过、1 项按平台跳过（8.3 短名只存在于 Windows 卷），无失败。能力报告找到中文字体，`ready: true` |
 | 未覆盖 | Linux 运行器没有 Poppler 与 LibreOffice，视觉流水线只在 Windows 上成立。试用里的渲染断言跑的是估算层与替身转换器，不是真实转换路径 |
 | 结论 | 证据已经交给维护者：D13 建议维持 Windows 必过、Linux 继续观察，等 Linux 上跑通视觉流水线再决定是否纳入支持矩阵 |
+
+## 2026-12-01 · G18 合并收尾与治理 worktree 退役
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 合并方式 | PR #1 以 merge 方式合入 `main`，生成合并提交 `256eb6d`（双亲），保留 G00–G17 每批独立提交的审计轨迹，未做 squash。合并前 PR 的四项检查全部 success；合并提交自身的三项必过检查（Windows Python 3.11 / 3.12 / visual pipeline）也全部 success |
+| 本地同步 | 主仓库本地分支名是 `master`（跟踪 `origin/main`），用 `git merge --ff-only origin/main` 快进到 `256eb6d`，工作区干净、无未跟踪文件 |
+| worktree 退役 | 治理 worktree `C:/Develop/canvas/ResumeAgent/.worktrees/governance` 在确认无改动、无未跟踪文件后用 `git worktree remove` 移除，`git worktree prune` 后 `git worktree list` 只剩主工作区，空的 `.worktrees` 目录一并删除 |
+| 分支清理 | 本地与远端的 `codex/architecture-governance-plan` 均已删除。提交完整落在 `main`，PR #1 保留完整引用可随时查证。远端现在只有 `main` 一个分支 |
+| 合并后本地验证 | `python -m unittest discover -s tests -p "test_*.py"` 132 项通过；`python tests/validate.py` 通过 |
+| 真实转换已实测 | 合并提交上视觉 job 的 `visual-pages` 产物含 `resume-preview-docx.pdf` 与 `resume-preview-docx-page-1.png`。报告显示 `docx_converter.status = AVAILABLE`（`C:\Program Files\LibreOffice\program\soffice.com`）、DOCX `visual_qa = RENDERED`、`render_audit = PASS`，文本顺序按字形位置核对。G13 记录的"真实 LibreOffice 转换未实测"到此关闭 |
+| 页面已比对 | 比对中英文样例的 PDF 与 DOCX 四张页面图：内容与顺序一致，姓名"张晨"以 SimSun 正常显示，未再落到 MS-Gothic。报告 `delivery_ready` 仍为 `false`，逐页视觉验收仍由人给出 |
+| 仍未实测 | 真实 Codex 路由、独立审查角色、Linux 上的视觉流水线（第二个平台只跑到估算层与替身转换器）。D13、D14 仍待维护者决定 |
