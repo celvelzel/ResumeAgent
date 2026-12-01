@@ -46,3 +46,7 @@ The validator exercises the refined-experience schema, source provenance, confir
 - test_workflow.py: annotated completeness without forced word counts or metrics, omitted important facts, duplicate bullets, unique runs and stage order, input/artifact/cache/receipt invalidation, protected paths and Windows junctions, reviewed-pair exact bytes/backups/locks/error rollback/fsync cleanup.
 
 All inputs are synthetic. PDF text/geometry assertions are executable checks, not visual proof. DOCX checks verify text/OOXML formatting; they do not substitute for independent DOCX page rendering. Additional forward trials of Skill instructions test model behavior in bounded context, not fresh-session Skill discovery or installed role dispatch.
+
+## Visual contract
+
+`visual_check.py` checks one rendered output directory against the claims its report makes: the PDF page images must exist and match the page count, a converted DOCX must ship the converted PDF and one page image per rendered page, a DOCX that was not converted must stay unverified and list no converted file, and `delivery_ready` must stay false. The remote pipeline runs it after rendering the shipped synthetic example, so a green run means the pages really exist rather than that a report says so. `test_visual_check.py` covers one accepted case and one rejected case for each rule.

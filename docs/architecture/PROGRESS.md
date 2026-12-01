@@ -250,3 +250,17 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 补装 Poppler | 工作流新增一步安装 Poppler 并把 `pdftoppm` 所在目录加入 PATH，使远端也能产出页面图像。该步骤 `continue-on-error`，装不上时其余检查照常运行，能力报告仍会陈述事实 |
 | LibreOffice | 暂未纳入流水线。真实转换路径已经可用，装好转换器后按 `--converter` 指向它即可。LibreOffice 体积大、安装慢，是否纳入常规流水线交由维护者决定 |
 | 回归结果 | 本地 `python -m unittest discover -s tests -p "test_*.py"`：121 项通过。`python tests/validate.py` 通过 |
+
+## 2026-12-01 · G14 远端视觉门禁（D11 已批准）
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 批准 | 维护者于 2026-12-01 决定增强视觉能力。G13b 留下的"LibreOffice 是否纳入流水线"由本批给出答案：纳入，并且不再只报告能力，而是真的渲染并检查 |
+| 流水线 | `.github/workflows/ci.yml` 新增 `windows-visual` job。补装 Poppler 与 LibreOffice，用 `scripts.render_resume` 渲染仓库自带的 `workspace.example/resume-demo/` 合成样例（中英文各一份），再由检查器核对报告与文件 |
+| 视觉契约 | 新增 `tests/visual_check.py`。它读报告与目录，只回答"报告声称的东西是否真的存在"：转换器在场时要求 RENDERED、转换出的 PDF 存在、渲染页审计 PASS、页面图像数与页数一致；转换器缺席时要求 DOCX 保持 UNVERIFIED 且不列任何转换产物；两种情况都要求 `delivery_ready` 恒为 false |
+| 降级语义 | LibreOffice 安装步骤 `continue-on-error`。装不上时视觉 job 仍通过，但通过的是降级契约，报告如实记录"没有转换器"。绿色运行不会两可：要么页面被生成并检查过，要么页面没有被渲染 |
+| 人眼入口 | 页面图像以 `visual-pages` 运行产物留存。没有它，人只能看本地机器；有了它，逐页视觉 PASS 可以在远端运行里完成 |
+| 能力报告顺序 | 基线 job 的能力报告步骤移到安装 Poppler 之后。报告现在描述这次运行真正使用的环境，不再是启动时的环境 |
+| 新增测试 | `tests/test_visual_check.py` 8 项：渲染通过、降级通过、缺转换器但要求渲染被拒、缺页面图像被拒、渲染状态无图像被拒、审计失败被拒、`delivery_ready` 为真被拒、缺报告被拒 |
+| 本地验证 | `python -m unittest discover -s tests -p "test_*.py"`：129 项通过。`python tests/validate.py` 通过。检查器对本地真实渲染输出实跑通过：替身转换器渲染时 docx 1 页、1 张页面图像、转换 PDF 存在；无转换器时走降级分支 |
+| 未覆盖 | 真实 LibreOffice 的排版差异、字体替换与分页仍未实测，本批的远端运行结果尚未取得；转换器换页与断行差异只能由远端运行暴露 |

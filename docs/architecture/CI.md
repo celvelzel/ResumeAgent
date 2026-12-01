@@ -4,26 +4,51 @@
 
 ## 流水线
 
-`.github/workflows/ci.yml` 在 `windows-latest` 上以 Python 3.11 和 3.12 各跑一遍，步骤与本地命令一一对应：
+`.github/workflows/ci.yml` 有两个 job。基线 job 保证合同与回归，视觉 job 真的把文档渲染成页面并检查页面。
+
+### 基线 job：Windows, Python 3.11 / 3.12
 
 | 步骤 | 命令 | 拦截什么 |
 | --- | --- | --- |
 | 安装依赖 | `python -m pip install -r requirements.txt` | 锁定版本与当前解释器不兼容 |
-| 运行能力 | `python -m scripts.preflight --text "简历 Resume"` | 缺少覆盖中文字形的字体、缺少必需包 |
 | 安装 Poppler | `choco install poppler` | 不拦截；装不上时只是没有页面图像 |
-| 报告转换器能力 | 只报告运行器上是否存在 DOCX 转换器 | 不拦截任何东西，只让日志陈述事实 |
+| 运行能力 | `python -m scripts.preflight --text "简历 Resume"` | 缺少覆盖中文字形的字体、缺少必需包 |
 | 静态合同 | `python tests/validate.py` | 角色注册、Schema、规则归属、架构规则、隐私边界 |
 | 合成回归 | `python -m unittest discover -s tests -p "test_*.py"` | 行为契约回归 |
 
+能力报告排在安装工具之后，报告描述的是这次运行真正使用的环境，而不是启动时的环境。
+
 字体步骤同时是能力报告和门槛：没有可用字体就无法验证渲染契约，工作流不能因为跳过测试而显示为通过。`tests/test_rendering.py` 在无字体环境下会显式跳过并说明原因，供没有字体的本地环境使用。
 
-工作流从不自动发现桌面安装的转换器。"报告转换器能力"这一步只陈述运行器上有什么，因此一次绿色运行不代表 DOCX 被真实渲染过。转换器路径本身由合成回归中的替身转换器覆盖。
+### 视觉 job：Windows, visual pipeline
 
-`windows-latest` 默认既没有 Poppler 也没有 DOCX 转换器。Poppler 由工作流补装，该步骤不阻断流水线：装不上时报告里只是没有页面图像，能力报告仍会陈述事实。LibreOffice 未纳入常规流水线，真实验收在本地用 `--converter` 指向它。
+| 步骤 | 命令 | 拦截什么 |
+| --- | --- | --- |
+| 安装依赖 | `python -m pip install -r requirements.txt` | 锁定版本与当前解释器不兼容 |
+| 安装 Poppler | `choco install poppler` | 不拦截；装不上时只是没有页面图像 |
+| 安装 LibreOffice | `choco install libreoffice-fresh` | 不拦截；装不上时改走下面的降级契约 |
+| 渲染并检查 | `python -m scripts.render_resume ...` 与 `python tests/visual_check.py` | 报告声称的页面文件不存在、页数与图像数不符、渲染页审计未通过 |
+| 留存页面 | `actions/upload-artifact` | 不拦截；把页面图像留在运行里，供人逐页查看 |
+
+渲染的输入是仓库自带的合成样例 `workspace.example/resume-demo/`，中英文各一份，走的是与用户完全相同的 `scripts.render_resume` 入口。转换器只以 `--converter` 显式传入，流水线不会自动发现任何桌面安装。
+
+视觉契约由 `tests/visual_check.py` 持有。它读报告与目录里的文件，只回答一个问题：报告声称的东西是否真的存在。
+
+| 情况 | 必须成立 |
+| --- | --- |
+| 用了转换器 | `visual_qa` 为 RENDERED；转换出的 PDF 存在；渲染页审计为 PASS；页面图像数与页数一致 |
+| 没有转换器 | `visual_qa` 保持 UNVERIFIED；不得列出任何转换产物 |
+| 两种情况都要成立 | PDF 机器检查通过、页面图像数与页数一致、`delivery_ready` 恒为 false |
+
+检查器永远不接受 `delivery_ready` 为真。机器检查不能替人接受页面，所以流水线只保证"页面确实被生成并被检查过"，逐页视觉 PASS 仍由人给出。页面图像作为运行产物留存，就是给人看的那份材料。
+
+`windows-latest` 默认既没有 Poppler 也没有 LibreOffice，两者都由流水线补装且步骤 `continue-on-error`。LibreOffice 装不上时视觉 job 仍会成功，但通过的是降级契约：报告必须如实记录没有转换器，DOCX 保持未验证。
 
 ## 远端必过
 
 `main` 已启用分支保护（D06）：必过检查是 `Windows, Python 3.11` 与 `Windows, Python 3.12`，strict 要求分支先与 `main` 同步，必须开 PR，禁止强推与删除分支。管理员不受约束，批准数为 0，单人维护的仓库不会把自己锁死。
+
+视觉 job 的必过状态见 [进度](PROGRESS.md)：它先以普通 job 上线并跑通真实转换，再随观测结果进入必过名单。
 
 治理分支首次推送后的运行记录：第 1、2 次因路径身份缺陷失败（G11），第 3 次在两个 Python 版本上均通过；第 4、5 次因新测试的断言依赖运行器没有 Poppler 而失败（G13b），修正后重跑。第二个平台与更多 Python 版本仍未承诺。
 
