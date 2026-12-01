@@ -62,3 +62,17 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 行为说明 | Schema 文件读取改由 `schema_registry` 持有仓库根路径，`scripts.artifact_utils.ROOT` 的补丁不再改变 Schema 查找位置。现有用例中只有目录链接与持久化目标测试修改该常量，且都在 Schema 校验之前或之后各自生效，回归结果未变 |
 | 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：63 项通过，2 项跳过。`python tests/validate.py` 通过。新增 `tests/test_document_model.py` 10 项 |
 | 未覆盖 | 真实 Codex 路由、独立审查与逐页视觉验收仍未实测；本批只改变可执行边界 |
+
+## 2026-12-01 · G02 收口路径保护与复用资产
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 新增所有者 | `scripts/workspace_paths.py` 拥有仓库根路径、受保护目录与 `ensure_output_path`；`scripts/asset_pair.py` 拥有资产、回执与锁的命名；`scripts/clock.py` 拥有审计时间戳；`scripts/errors.py` 拥有共享错误类型 |
+| 迁移的调用方 | `artifact_utils`、`schema_registry`、`persist_refinement`、`run_state`、`render_resume` 全部改为消费上述所有者。仓库根路径不再由 `artifact_utils`、`schema_registry` 和 `render_resume` 各自定义 |
+| 删除的重复实现 | `artifact_utils` 内重复的 `ensure_output_path` 已删除；`persist_refinement` 与 `run_state` 各自推导回执文件名的逻辑已删除；`persist_refinement` 对 `run_state.timestamp` 的跨能力依赖已删除，改用 `clock` |
+| 配对命名 | 资产、`<slug>.review.json` 回执与 `.<slug>.lock` 锁名只由 `asset_pair` 定义。读取、保存与缓存登记回执均使用同一推导 |
+| 字节一致性 | 保存流程改为读取一次字节、由同一字节解析 JSON，并写入该同一份已校验字节。并发修改检测保留为显式的稳定性检查，并新增受控故障注入用例确认拒绝时不产生任何写入 |
+| 测试调整 | 两项目录链接测试改为对 `scripts.workspace_paths.ROOT` 打补丁，指向新的规则所有者。补丁语义不变 |
+| 路径矩阵 | 路径规则矩阵已写入[实施计划](IMPLEMENTATION_PLAN.md#路径规则矩阵) |
+| 回归结果 | `python -m unittest discover -s tests -p "test_*.py"`：72 项通过，2 项跳过。`python tests/validate.py` 通过。新增 `tests/test_workspace_paths.py` 9 项 |
+| 未覆盖 | 断电强原子性与后台自动恢复不在本批承诺范围内，仍按现有流程由人检查备份与两个哈希 |

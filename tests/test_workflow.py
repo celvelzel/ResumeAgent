@@ -149,13 +149,12 @@ class RunTests(unittest.TestCase):
         index.write_text('{"tampered":true}')
         self.assertIsNone(cached_index(self.run,self.a))
     def test_junction_cannot_redirect_run_into_source_folder(self):
-        import scripts.artifact_utils as utils
         fake=self.root/'synthetic-repo';protected=fake/'workspace/candidate/resumes'
         protected.mkdir(parents=True)
         output=fake/'workspace/outputs/redirect';output.mkdir(parents=True)
         junction=output/'runs'
         make_directory_link(junction, protected)
-        with patch.object(utils,'ROOT',fake):
+        with patch('scripts.workspace_paths.ROOT',fake):
             with self.assertRaises(ArtifactValidationError):start_run(output,[self.a])
         self.assertEqual(list(protected.iterdir()),[])
 
@@ -229,7 +228,7 @@ class PersistenceTests(unittest.TestCase):
         original=raw/'example.json';original.write_text('Synthetic raw resume bytes')
         junction=raw.parent/'refined-experiences'
         make_directory_link(junction, raw)
-        with patch('scripts.persist_refinement.ROOT',fake):
+        with patch('scripts.workspace_paths.ROOT',fake):
             with self.assertRaises(ArtifactValidationError):
                 persist_refinement(self.asset,self.receipt,independent_review_authorized=True)
         self.assertEqual(original.read_text(),'Synthetic raw resume bytes')

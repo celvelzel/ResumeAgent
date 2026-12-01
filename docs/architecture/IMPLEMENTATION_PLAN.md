@@ -86,6 +86,22 @@ flowchart LR
 
 有三类哈希需要保持语义清晰。规范化 JSON 哈希绑定内容与审查，字节指纹检测文件变化，样式哈希绑定呈现设置。保留各自明确的输入和所有者。文件完整性与 JSON 等价性各有用途。
 
+### 路径规则矩阵
+
+`scripts/workspace_paths.py` 是这些规则的唯一所有者，`scripts/asset_pair.py` 拥有复用资产的配对命名。调用方不得自行拼接受保护路径或回执文件名。
+
+| 路径 | 角色 | 允许读取 | 允许写入 |
+| --- | --- | --- | --- |
+| `workspace/candidate/experience-library.md` | 原始经历库 | 主线程按需读取 | 禁止 |
+| `workspace/candidate/resumes/`、`projects/`、`other/` | 补充候选人证据 | 主线程按需读取 | 禁止 |
+| `workspace/candidate/refined-experiences/` | 已审复用资产与配对回执 | 经 `load_reviewed_asset` 读取 | 仅 `persist_refinement` 在全部门槛通过后写入配对文件与锁 |
+| `workspace/jobs/input/` | 职位描述 | 只读 | 禁止 |
+| `workspace/outputs/<job-slug>/` | 岗位工作产物 | 读 | 写入 |
+| `workspace/outputs/refinements/<experience-slug>/` | 经历整理工作产物 | 读 | 写入 |
+| `workspace/outputs/**/persistence-history/` | 保存前备份 | 读 | 写入 |
+| 显式外部输出路径 | 用户指定目标 | 读 | 写入，但不得与受保护目录重叠 |
+| `scripts/`、`schemas/`、`templates/`、`.agents/`、`.codex/` | 仓库契约与提示 | 读 | 仅通过版本控制修改 |
+
 ## 4. 主要治理机会
 
 | 编号 | 基线证据 | 建议归一后的所有者 |

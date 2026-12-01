@@ -2,14 +2,18 @@
 import hashlib
 import json
 from pathlib import Path
+from scripts.asset_pair import lock_path_for_file, receipt_path
 from scripts.document_model import claim_ids, evidence_ids
-from scripts.schema_registry import ROOT, SchemaValidationError, check_schema
-
-class ArtifactValidationError(ValueError):
-    """Artifact cannot safely cross the requested validation gate."""
+from scripts.errors import ArtifactValidationError
+from scripts.schema_registry import SchemaValidationError, check_schema
+from scripts.workspace_paths import ROOT, ensure_output_path
 
 def load_json(path):
-    """Read strict JSON: ambiguous duplicate keys and nonfinite constants fail."""
+    """Read strict JSON from a file."""
+    return parse_json_bytes(Path(path).read_bytes())
+
+def parse_json_bytes(data):
+    """Parse strict JSON bytes: ambiguous duplicate keys and nonfinite constants fail."""
     def pairs(items):
         result = {}
         for key, value in items:
@@ -19,20 +23,11 @@ def load_json(path):
         return result
     def constant(value):
         raise ArtifactValidationError('Nonfinite JSON constant: ' + value)
-    return json.loads(Path(path).read_text(encoding='utf-8-sig'),
-                      object_pairs_hook=pairs, parse_constant=constant)
+    return json.loads(data.decode('utf-8-sig'), object_pairs_hook=pairs, parse_constant=constant)
 
 def canonical_hash(value):
     body = {k: v for k, v in value.items() if k != 'content_sha256'}
     return hashlib.sha256(json.dumps(body, ensure_ascii=True, sort_keys=True, separators=(',', ':'), allow_nan=False).encode('utf-8')).hexdigest()
-
-def ensure_output_path(path):
-    """Generated working artifacts must not enter canonical source directories."""
-    resolved = Path(path).resolve()
-    for directory in (ROOT / 'workspace/candidate', ROOT / 'workspace/jobs/input'):
-        if resolved.is_relative_to(directory.resolve()):
-            raise ArtifactValidationError('Working output cannot be written under candidate or JD inputs')
-    return resolved
 
 def _schema(value, name, errors):
     try:
@@ -193,11 +188,11 @@ def validate_refinement(asset, receipt=None, require_pass=False):
 def load_reviewed_asset(path):
     path = Path(path)
     try:
-        if path.parent.joinpath('.' + path.stem + '.lock').exists():
+        if lock_path_for_file(path).exists():
             raise ArtifactValidationError('Asset pair is being updated; retry after writer completes')
         asset = load_json(path)
-        receipt = load_json(path.with_suffix('.review.json'))
-        if path.parent.joinpath('.' + path.stem + '.lock').exists():
+        receipt = load_json(receipt_path(path))
+        if lock_path_for_file(path).exists():
             raise ArtifactValidationError('Asset pair changed while loading; retry')
         result = validate_refinement(asset, receipt, require_pass=True)
         if not result['valid']:

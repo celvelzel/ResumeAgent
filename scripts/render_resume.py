@@ -13,8 +13,7 @@ if __package__ in (None, ''):
 from scripts.artifact_utils import ArtifactValidationError, canonical_hash, validate_job, load_json, ensure_output_path
 from scripts.document_model import document_references
 from scripts.preflight import preflight
-
-ROOT = Path(__file__).resolve().parents[1]
+from scripts.workspace_paths import ROOT
 KINDS = ('education', 'skills', 'projects', 'experience', 'awards', 'activities', 'summary')
 PREVIEW = 'PREVIEW - NOT FINAL - REVIEW PENDING'
 LABELS = {

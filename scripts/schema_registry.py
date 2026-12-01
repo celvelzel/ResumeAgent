@@ -1,11 +1,10 @@
 """Single entry point for the local JSON Schema contract."""
 from functools import lru_cache
 import json
-from pathlib import Path
 
 import jsonschema
 
-ROOT = Path(__file__).resolve().parents[1]
+from scripts.workspace_paths import ROOT
 
 
 class SchemaValidationError(ValueError):

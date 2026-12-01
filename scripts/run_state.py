@@ -8,14 +8,13 @@ import os
 from pathlib import Path
 import sys
 import uuid
-from scripts.artifact_utils import ArtifactValidationError, ensure_output_path, load_json
+from scripts.asset_pair import is_reviewed_asset, receipt_path
+from scripts.clock import timestamp
+from scripts.errors import ArtifactValidationError
+from scripts.workspace_paths import ensure_output_path
+from scripts.artifact_utils import load_json
 
 STAGES = ('evidence', 'discovery', 'draft', 'quality', 'review', 'presentation', 'persist')
-
-
-def timestamp():
-    return datetime.now(timezone.utc).isoformat()
-
 
 def fingerprint(path):
     path = Path(path)
@@ -190,9 +189,8 @@ def cache_index(root, source, index, dependencies=None):
         if any(p not in manifest['inputs'] for p in dependencies):
             raise ArtifactValidationError('Cache dependencies must be registered inputs')
         # Reviewed assets always depend on their receipt, even if callers omit it.
-        source_path = Path(source)
-        if source_path.parent.name == 'refined-experiences' and source_path.suffix == '.json':
-            receipt = str(source_path.with_suffix('.review.json'))
+        if is_reviewed_asset(source):
+            receipt = str(receipt_path(source))
             if receipt not in manifest['inputs']:
                 raise ArtifactValidationError('Register the reviewed asset receipt as an input')
             if receipt not in dependencies:
