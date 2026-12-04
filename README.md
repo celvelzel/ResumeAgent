@@ -4,7 +4,7 @@
 
 ## 开始使用
 
-在 Codex 中调用唯一入口 `$resume-pipeline`，用自然语言说明要改善哪段经历，或提供目标公司、岗位和 JD。无需选择内部流程名称。
+在 Codex 中打开仓库，按[环境与校验](#环境与校验)安装 Python 依赖。把原始经历放在 `workspace/candidate/experience-library.md`，或在请求里指定来源路径。调用 `$resume-pipeline` 后自然描述要改善的经历，或提供目标公司、岗位和职位描述（JD）。只想体验导出时，可以直接运行[合成样例](#用合成样例试跑-v6)。
 
 普通使用默认单 Agent 顺序执行。只有明确授权本次任务使用 Multi-Agent 后，才会调用独立审查 Agent。自动保存可复用经历要求针对最终 JSON 的 PASS 审查、有效内容哈希、完整来源链和已解决的必要确认；没有授权独立审查时，工作保留在 refinement 输出目录并标记为待审。
 
@@ -111,9 +111,9 @@ ResumeAgent 是一组项目级 Codex 配置、Skills、只读 Agent 角色和 JS
 
 ## 环境与校验
 
-项目支持 Codex CLI 或桌面版的项目级 `.agents/skills` 与 `.codex/config.toml`。工具需要 Python 3.11+，使用同一虚拟环境安装锁定依赖：
+项目通过 Codex CLI 或桌面版加载项目级 `.agents/skills` 和 `.codex/config.toml`。Python 工具要求 3.11 或更新版本。以下命令在仓库根目录的 PowerShell 中执行，并共用一个虚拟环境。
 
-```text
+```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m scripts.preflight --text "简历 Resume"
@@ -121,7 +121,9 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
 ```
 
-静态校验检查角色注册、Skill 元数据及链接、Schema、合成证据策略案例、哈希绑定、私有工作区规则、规则归属和架构约束。CI 在 Windows 上以 Python 3.11 与 3.12 运行同一条命令。它不证明模型判断正确，也不代替在实际 Codex 任务中确认 Skill 发现、Agent 调用和独立审查。详见 [测试说明](tests/README.md)、[CI 与架构规则](docs/architecture/CI.md)、[维护走查与整体验收](docs/architecture/MAINTENANCE.md) 与 [验证报告](VALIDATION_REPORT.md)。
+预检会报告依赖、字形覆盖及可用的渲染工具。中文导出需要能覆盖正文的字体，可用 `--font` 指定。Poppler 的 `pdftoppm` 用于生成 PDF 页面 PNG。
+
+CI 在 Windows 上用 Python 3.11 和 3.12 跑静态校验及合成回归测试。另一个视觉任务以默认模板渲染中英文合成样例，核对报告与实际页面文件，并保留页面供人工检查。实际 Codex 会话中的 Skill 发现、Agent 调用和独立审查仍需在会话中验证。详见[测试说明](tests/README.md)、[CI 与架构规则](docs/architecture/CI.md)、[维护走查与整体验收](docs/architecture/MAINTENANCE.md)与[验证报告](VALIDATION_REPORT.md)。
 
 ## 内容与排版工具
 
@@ -131,11 +133,34 @@ python -m venv .venv
 
 公共工具提供严格 JSON、Schema/引用/快照审查校验、内容质量提示、运行记录与缓存失效、事务保存及 PDF/DOCX 导出。它们不替代模型对语义事实的判断或独立审查授权。新 v2 草稿按 claim ID 排版；旧 v1 继续可校验，升级后需要新审查。
 
-默认中文模板 [cn-tech-clean](templates/cn-tech-clean.json) 和英文模板 [en-classic](templates/en-classic.json) 使用 A4 单栏、10.5/11pt 正文与独立日期对齐。检测字体是否覆盖所有字符，中文字体不足可用 --font 指定。样式不改变文字 hash；文字或顺序改动后须重新审查。
+### 模板与导出
 
-中文 V6 风格可用 `--template cn-v6` 选择。使用方法和照片验收要求见 [排版 Skill](.agents/skills/resume-layout/SKILL.md)。
+| 模板 | 版式 |
+| --- | --- |
+| [cn-tech-clean](templates/cn-tech-clean.json) | 默认中文。A4 单栏，10.5 pt 正文，日期独立对齐。 |
+| [en-classic](templates/en-classic.json) | 默认英文。A4 单栏，11 pt 正文，日期独立对齐。 |
+| [cn-v6](templates/cn-v6.json) | 可选中文。居中页头、蓝色栏目条、10.5 pt 正文，教育经历可分别对齐学校、学位和日期。 |
 
-导出前需要当前 PASS；待审任务使用 --preview，显示醒目的预览标记。导出包含 PDF、可编辑 DOCX、可用时的 PNG 和 presentation-report.json。报告分别记录文字/边界检查与各格式视觉状态，自动检查成功不等于交付验收。没有 DOCX 转换器时其页面保持 UNVERIFIED。参见 [运行与续跑](.agents/skills/resume-pipeline/references/runtime-operations.md) 和 [layout Skill](.agents/skills/resume-layout/SKILL.md)。
+选择 `--template cn-v6` 后，可以用 `--photo` 传入明确选定的 JPEG 或 PNG。模板和照片的变更沿用现有文字审查，需重新检查页面。改动正文或阅读顺序则需要重新审查。
+
+正式导出需要与当前草稿绑定的 `PASS` 审查，待审任务可以用 `--preview` 生成带标记的预览。导出目录包含 PDF、可编辑 DOCX、`presentation-report.json`，以及工具可用时生成的页面 PNG。通过 `--converter` 指定兼容的 DOCX 转换器，例如 LibreOffice 的 `soffice.com`，可额外生成 DOCX 的转换版 PDF 并检查其页面。未配置转换器时，DOCX 的视觉状态为 `UNVERIFIED`。交付前需对相应格式逐页验收。详见[运行与续跑](.agents/skills/resume-pipeline/references/runtime-operations.md)和[排版 Skill](.agents/skills/resume-layout/SKILL.md)。
+
+### 用合成样例试跑 V6
+
+在仓库根目录运行下列命令。示例使用[仓库自带的合成资料](workspace.example/resume-demo/README.md)，每次试跑使用新的输出目录。
+
+```powershell
+$demo = 'workspace.example/resume-demo/cn'
+.\.venv\Scripts\python.exe -m scripts.render_resume `
+  --draft "$demo/synthetic-draft.json" `
+  --catalog "$demo/synthetic-catalog.json" `
+  --review "$demo/synthetic-review.json" `
+  --template cn-v6 `
+  --output-dir workspace/outputs/template-preview-v6 `
+  --preview
+```
+
+V6 写作和排版的后续验收安排见[迭代方案](docs/architecture/RESUME_QUALITY_V6_PLAN.md)。
 
 ## 上游来源与许可证
 
