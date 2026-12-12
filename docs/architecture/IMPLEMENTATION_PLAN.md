@@ -27,6 +27,8 @@ ResumeAgent 是 Codex 项目工作区。用户调用 `$resume-pipeline`，主线
 
 ## 2. 当前架构图
 
+本节是 2026-12-01 审计时的快照，只覆盖当时的 Python 工具与指令层。此后新增的本机 Web 工作台（`apps/web`、`apps/bridge`、`packages/contracts`，G20）不在这两张图里，其层次与合同见 [Web 开发计划](WEB_DEVELOPMENT_PLAN.md)。
+
 ### 指令、代码与文件
 
 ```mermaid
