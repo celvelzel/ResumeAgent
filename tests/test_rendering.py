@@ -70,13 +70,23 @@ class RenderingTests(unittest.TestCase):
         # open the files, so the bridge and the person cannot show the pages.
         d,c=resume_demo()
         render_resume(d,c,self.output,review=review(d,'PENDING',catalog=c),preview=True)
-        self.assertTrue((self.output/'presentation-report.json').is_file())
+        report=self.output/'presentation-report.json'
+        self.assertTrue(report.is_file())
+        # The person opening the page is the outcome that matters, so read a
+        # file from the export instead of trusting the listing alone.
+        self.assertIn('formats',json.loads(report.read_text(encoding='utf-8')))
         if sys.platform=='win32':
-            # icacls writes in the console code page, not UTF-8, so decode explicitly.
-            listing=subprocess.run(['icacls',str(self.output)],capture_output=True)
-            self.assertEqual(listing.returncode,0,listing.stderr.decode('mbcs','replace'))
-            acl=listing.stdout.decode('mbcs','replace')
-            self.assertIn('(I)',acl,'the export must inherit its parent access instead of a protected DACL')
+            # "Inherited" cannot be read from the ACL text: a child of a parent
+            # with no inheritable ACEs correctly shows none, and a runner's TEMP
+            # is exactly that. Ask Windows for the property the staging rule
+            # actually controls — whether the DACL is protected from the parent.
+            query=subprocess.run(
+                ['powershell','-NoProfile','-Command',
+                 '(Get-Acl -LiteralPath "%s").AreAccessRulesProtected' % self.output],
+                capture_output=True)
+            self.assertEqual(query.returncode,0,query.stderr.decode('mbcs','replace'))
+            self.assertEqual(query.stdout.decode('mbcs','replace').strip().lower(),'false',
+                             'the export must not carry a protected DACL; a plain directory would inherit')
     @requires_font
     def test_many_claims_multipage_and_reorder(self):
         d,c=resume_demo(entry_count=7,bullets_per_entry=5)
