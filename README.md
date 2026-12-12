@@ -143,7 +143,7 @@ CI 在 Windows 上用 Python 3.11 和 3.12 跑静态校验及合成回归测试�
 
 选择 `--template cn-v6` 后，可以用 `--photo` 传入明确选定的 JPEG 或 PNG。模板和照片的变更沿用现有文字审查，需重新检查页面。改动正文或阅读顺序则需要重新审查。
 
-正式导出需要与当前草稿绑定的 `PASS` 审查，待审任务可以用 `--preview` 生成带标记的预览。导出目录包含 PDF、可编辑 DOCX、`presentation-report.json`，以及工具可用时生成的页面 PNG。通过 `--converter` 指定兼容的 DOCX 转换器，例如 LibreOffice 的 `soffice.com`，可额外生成 DOCX 的转换版 PDF 并检查其页面。未配置转换器时，DOCX 的视觉状态为 `UNVERIFIED`。交付前需对相应格式逐页验收。详见[运行与续跑](.agents/skills/resume-pipeline/references/runtime-operations.md)和[排版 Skill](.agents/skills/resume-layout/SKILL.md)。
+正式导出需要与当前草稿绑定的 `PASS` 审查，待审任务可以用 `--preview` 生成带标记的预览。导出目录包含 PDF、可编辑 DOCX、`presentation-report.json`，以及工具可用时生成的页面 PNG。仓库自带 DOCX 转换器 `scripts/presentation/docx_convert.py`，本地 Web 桥接默认使用它，把 DOCX 转成 PDF 并检查其页面；`RESUMEAGENT_DOCX_CONVERTER` 可改指向其他兼容转换器（例如 LibreOffice 的 `soffice.com`），命令行则用 `--converter` 指定。未配置转换器时，DOCX 的视觉状态为 `UNVERIFIED`。交付前需对相应格式逐页验收。详见[运行与续跑](.agents/skills/resume-pipeline/references/runtime-operations.md)和[排版 Skill](.agents/skills/resume-layout/SKILL.md)。
 
 ### 用合成样例试跑 V6
 

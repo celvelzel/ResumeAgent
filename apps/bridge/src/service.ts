@@ -1522,6 +1522,11 @@ export class TaskService {
       args.push('--review', resolve(runDir, projection.artifacts.review));
     }
     if (body.templateId) args.push('--template', body.templateId);
+    if (this.deps.config.docxConverter) {
+      // The converter named here is the one the capability probe checked, so a
+      // DOCX page check is only claimed when it can actually run.
+      args.push('--converter', this.deps.config.docxConverter);
+    }
     if (preview) args.push('--preview');
 
     const result = await this.deps.python.run<{
@@ -1561,7 +1566,13 @@ export class TaskService {
         // The report lists the page images it actually produced. An empty list
         // is still an array and therefore truthy, so the presence of the key is
         // not enough: without a real page image the page has nothing to inspect.
-        hasPageImages: format === 'pdf' && Array.isArray(report.files?.['pngs']) && (report.files['pngs'] as unknown[]).length > 0,
+        // A converted DOCX has its own rendered pages and can be inspected the
+        // same way.
+        hasPageImages:
+          format === 'pdf'
+            ? Array.isArray(report.files?.['pngs']) && (report.files['pngs'] as unknown[]).length > 0
+            : Array.isArray(report.files?.['docx_pngs']) &&
+              (report.files['docx_pngs'] as unknown[]).length > 0,
       };
     }
 

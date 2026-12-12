@@ -258,7 +258,9 @@ export function DemoApp() {
     </button>
   );
   const resume = (interactive: boolean) => (
-    <article className="paper">
+    // The demo never has a reviewed version, so every printed page is a
+    // preview and carries the watermark the copy on this page promises.
+    <article className="paper" data-preview="true">
       <h1>林夏</h1>
       <p>求职意向　{task.role}　 ·　 lin@example.com</p>
       <h3>实践经历</h3>
@@ -533,9 +535,12 @@ export function DemoApp() {
                 ) : page === 4 ? (
                   next(5, "待审预览")
                 ) : (
-                  <button className="primary" onClick={() => window.print()}>
+                  // Printing inspects the draft; it is never delivery. The demo
+                  // has no export path, so this stays a secondary action and the
+                  // paper keeps its watermark.
+                  <button onClick={() => window.print()}>
                     <Printer />
-                    打印预览
+                    打印草稿
                   </button>
                 )}
               </div>

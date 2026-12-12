@@ -312,3 +312,16 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 真实转换已实测 | 合并提交上视觉 job 的 `visual-pages` 产物含 `resume-preview-docx.pdf` 与 `resume-preview-docx-page-1.png`。报告显示 `docx_converter.status = AVAILABLE`（`C:\Program Files\LibreOffice\program\soffice.com`）、DOCX `visual_qa = RENDERED`、`render_audit = PASS`，文本顺序按字形位置核对。G13 记录的"真实 LibreOffice 转换未实测"到此关闭 |
 | 页面已比对 | 比对中英文样例的 PDF 与 DOCX 四张页面图：内容与顺序一致，姓名"张晨"以 SimSun 正常显示，未再落到 MS-Gothic。报告 `delivery_ready` 仍为 `false`，逐页视觉验收仍由人给出 |
 | 仍未实测 | 真实 Codex 路由、独立审查角色、Linux 上的视觉流水线（第二个平台只跑到估算层与替身转换器）。D13、D14 仍待维护者决定 |
+
+## 2026-12-12 · G19 自带 DOCX 转换器与页面验收闭环
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 缺口 | D05 的渲染层要求"真实转换后逐页检查"，但本机没有 LibreOffice，也没有 Word；DOCX 永远停在 `visual_qa = UNVERIFIED`，导出中心的 DOCX 无法验收，PDF/DOCX 两个格式的页面闭环只完成了一半 |
+| 转换器 | 新增 `scripts/presentation/docx_convert.py`，直接读取 DOCX 自身的页面尺寸、页边距、段落样式与直接格式（精确/倍数行距、缩进、挂起列表、制表位、对齐）、编号定义、run 粗斜体/颜色/字号、页眉预览标记、页脚 PAGE 域、`wp:anchor` 图片（含 `behindDoc` 与文字环绕定位）。字体发现与断行复用 `preflight.discover_font` 与 `text_layout.wrap_text`，与 PDF 写出保持同一套度量。表格、文本框、修订、脚注、尾注、批注、嵌入对象、多栏一律拒绝并返回非零，避免静默丢内容 |
+| 接线缺口 | `config.docxConverter` 读取了 `RESUMEAGENT_DOCX_CONVERTER`，但 `createExport` 从未把它传给 `render_resume.py`，能力探针也没有把转换器传给 `preflight.py`：即使配置了转换器，导出也不会用。修复：配置默认指向仓库自带脚本，能力探针与导出共同使用同一个路径，命令行 `--converter` 仍可覆盖 |
+| 验收绑定 | `render_resume` 在转换审计通过后写入 `formats.docx.page_count`（来自真实转换页数），桥接对 DOCX 也按 `docx_pngs` 报告 `hasPageImages`。导出记录因此能显示 DOCX 页数、逐页检查按钮与"记录验收" |
+| 新增测试 | `tests/test_rendering.py` 三项：英文导出经自带转换器渲染后 `render_audit = PASS`、无缺失声明、页数与页面图像一致；中文 v6 + 照片导出同样通过（覆盖锚定图片、章节色带、制表位、挂起项目符号）；含表格的 DOCX 被拒绝且不产出 PDF。`docx_convert` 登记为写入模块 |
+| 本地验证 | `python tests/validate.py` 通过；Python 全量 142 项通过；桥接 64 项通过；`build:bridge` 干净。真实导出 `export-mxk9wvbr-9c1412`：PDF `1 页 AUTOMATED_CHECKS_PASSED`、DOCX `1 页 STRUCTURE_VERIFIED + RENDERED`，转换审计覆盖/顺序/边界/重叠全部通过，最小字号 10.5pt 与模板一致 |
+| 页面验收 | 导出中心同时显示 PDF 与 DOCX 的"逐页检查"；两种页面图像（`page-1.png`、`resume-docx-page-1.png`）都可打开。PDF 与 DOCX 分别记录验收 1 页后卡片变为"可交付"，`deliveryReady = true`，待审警告按投影规则消失；未验收前 `?download=1` 返回 422 `export_not_ready`，验收后 `resume.pdf` 与 `resume.docx` 均返回 200，转换中间产物 `resume-docx.pdf` 仍不可作为交付文件下载 |
+| 未覆盖 | 转换器只承诺渲染本项目 DOCX 写出的构造；真实 Word 的复杂版式不在范围内，遇到即拒绝。维护者本人的逐页视觉验收仍由导出中心的人工操作给出，机器检查不能替代 |

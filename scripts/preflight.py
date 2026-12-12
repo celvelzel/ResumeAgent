@@ -93,7 +93,7 @@ def preflight(text='', font_path=None, converter=None, *, prefer_sans=False):
               'poppler': {name: shutil.which(name) for name in ('pdftoppm', 'pdfinfo')},
               'docx_converter': {'status': 'AVAILABLE' if converter_path else 'UNAVAILABLE',
                                  'path': converter_path,
-                                 'note': 'Only explicitly configured converters are used; no desktop LibreOffice discovery'},
+                                 'note': 'Only the configured converter is used; no desktop LibreOffice discovery'},
               'formats': {}}
     try:
         result['font'] = discover_font(text, font_path, prefer_sans)

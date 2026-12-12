@@ -45,6 +45,7 @@ import type {
   RequirementSupport,
   TaskListItem,
   TaskSnapshot,
+  TaskVersion,
 } from "@resumeagent/contracts";
 import { api, ApiFailure } from "./api";
 import { useLive } from "./live";
@@ -59,9 +60,13 @@ import {
   STAGE_LABELS,
   STATUS_LABELS,
   StatusPill,
+  capabilityText,
   errorText,
+  factStatusText,
+  requirementKindText,
   useOperation,
-} from "./ui";import { Flight } from "./Flight";
+} from "./ui";
+import { Flight } from "./Flight";
 
 const pages = ["工作台", "经历库", "岗位定制", "简历编辑", "审查中心", "导出中心"];
 const icons = [LayoutDashboard, Layers, BriefcaseBusiness, FilePenLine, ShieldCheck, Download];
@@ -87,6 +92,11 @@ export function LiveApp() {
   const [busy, setBusy] = useState<string | null>(null);
   const [pageError, setPageError] = useState<string | null>(null);
   const autoSelected = useRef(false);
+  /**
+   * A page that holds unsaved input registers a guard here. Navigation asks it
+   * first, so leaving a half-edited draft is a decision, not an accident.
+   */
+  const unsavedGuard = useRef<(() => boolean) | null>(null);
 
   const task = live.task;
   const tasks = live.tasks;
@@ -118,6 +128,7 @@ export function LiveApp() {
   }, [live.streamConnected]);
 
   function navigate(index: number, taskId?: string) {
+    if (index !== page && unsavedGuard.current && !unsavedGuard.current()) return;
     setPage(index);
     setModal("");
     setDrawer(false);
@@ -300,6 +311,7 @@ export function LiveApp() {
                   live={live}
                   onRun={run}
                   onPopup={popup}
+                  onNavigate={navigate}
                 />
               </div>
               {pageError && <Notice tone="error">{pageError}</Notice>}
@@ -356,6 +368,7 @@ export function LiveApp() {
                   setSelectedClaim={setSelectedClaim}
                   live={live}
                   onRun={run}
+                  guardRef={unsavedGuard}
                 />
               )}
               {page === 4 && (
@@ -425,6 +438,21 @@ function hashOf(value: string): number {
   return hash;
 }
 
+/**
+ * The same binding the bridge enforces before it renders a final export:
+ * verdict, version and content hash must all match. One definition, so the
+ * printed watermark and the export page cannot disagree about "reviewed".
+ */
+function contentReviewed(task: TaskSnapshot, versions: TaskVersion[]): boolean {
+  const current = versions.find((version) => version.version === task.version) ?? null;
+  return (
+    task.review.verdict === "PASS" &&
+    task.review.version === task.version &&
+    !task.review.stale &&
+    (!current || task.review.contentSha256 === current.contentSha256)
+  );
+}
+
 function waitingTitle(task: TaskSnapshot): string {
   switch (task.waiting?.kind) {
     case "approval":
@@ -489,6 +517,9 @@ function Dashboard({
   setMenu: (value: string | null) => void;
 }) {
   const active = tasks.filter((item) => !item.archived);
+  // Archiving asks once per row; opening the menu again starts over.
+  const [confirming, setConfirming] = useState<string | null>(null);
+  useEffect(() => setConfirming(null), [menu]);
   return (
     <>
       <div className="row heading">
@@ -549,48 +580,82 @@ function Dashboard({
           ))}
         </div>
       </div>
-      <section className="table">
-        <div className="tr th">
-          <span>任务名称</span>
-          <span>当前阶段</span>
-          <span>版本</span>
-          <span>最近更新</span>
-          <span />
+      <section className="table" role="table" aria-label="我的任务" aria-rowcount={shown.length + 1}>
+        <div className="tr th" role="row">
+          <span role="columnheader">任务名称</span>
+          <span role="columnheader">当前阶段</span>
+          <span role="columnheader">版本</span>
+          <span role="columnheader">最近更新</span>
+          <span role="columnheader" aria-label="操作" />
         </div>
         {shown.map((item) => (
-          <div className="tr" key={item.taskId}>
-            <button className="name" onClick={() => onOpen(item.taskId)}>
-              <Brand id={hashOf(item.taskId)} />
-              <span>
-                {item.title}
-                <small>{item.company ?? "未填写公司"}</small>
-              </span>
-            </button>
-            <span className={"stage s" + statusClass(item.status)}>
+          <div className="tr" role="row" key={item.taskId}>
+            <span role="cell">
+              <button className="name" onClick={() => onOpen(item.taskId)}>
+                <Brand id={hashOf(item.taskId)} />
+                <span>
+                  {item.title}
+                  <small>{item.company ?? "未填写公司"}</small>
+                  {/* A phone drops the version and updated columns to keep the
+                      row legible; the same two facts ride under the title
+                      instead of disappearing. */}
+                  <small className="compactMeta">
+                    V{item.version} · {relativeTime(item.updatedAt)}
+                  </small>
+                </span>
+              </button>
+            </span>
+            <span role="cell" className={"stage s" + statusClass(item.status)}>
               <i />
               {item.archived ? "已归档" : STAGE_LABELS[item.stage]}
             </span>
-            <span>V{item.version}</span>
-            <span>{relativeTime(item.updatedAt)}</span>
-            <button
-              aria-label={item.title + "操作"}
-              onClick={(event) => {
-                event.stopPropagation();
-                setMenu(menu === item.taskId ? null : item.taskId);
-              }}
-            >
-              <Ellipsis />
-            </button>
+            <span role="cell">V{item.version}</span>
+            <span role="cell">{relativeTime(item.updatedAt)}</span>
+            <span role="cell">
+              <button
+                className="rowMenu"
+                aria-label={item.title + "操作"}
+                aria-expanded={menu === item.taskId}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setMenu(menu === item.taskId ? null : item.taskId);
+                }}
+              >
+                <Ellipsis />
+              </button>
+            </span>
             {menu === item.taskId && (
               <div className="popover">
                 <button onClick={() => onOpen(item.taskId)}>
                   <FileText />
                   打开任务
                 </button>
-                <button onClick={() => onArchive(item)}>
-                  <Archive />
-                  {item.archived ? "恢复任务" : "归档任务"}
-                </button>
+                {/* Archiving hides a task from the working list, so it asks
+                    once. Restoring is harmless and does not. */}
+                {item.archived || confirming !== item.taskId ? (
+                  <button
+                    onClick={() => {
+                      if (item.archived) onArchive(item);
+                      else setConfirming(item.taskId);
+                    }}
+                  >
+                    <Archive />
+                    {item.archived ? "恢复任务" : "归档任务"}
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => {
+                        setConfirming(null);
+                        onArchive(item);
+                      }}
+                    >
+                      <Archive />
+                      确认归档
+                    </button>
+                    <button onClick={() => setConfirming(null)}>取消</button>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -652,6 +717,7 @@ function PageAction({
   live,
   onRun,
   onPopup,
+  onNavigate,
 }: {
   page: number;
   task: TaskSnapshot;
@@ -659,6 +725,7 @@ function PageAction({
   live: ReturnType<typeof useLive>;
   onRun: (scope: string, action: () => Promise<unknown>) => Promise<void>;
   onPopup: (name: string) => void;
+  onNavigate: (index: number) => void;
 }) {
   if (page === 1) {
     return (
@@ -677,7 +744,7 @@ function PageAction({
             {busy === "start" ? "启动中" : "开始整理"}
           </button>
         ) : (
-          <NextStep label="查看草稿" onClick={() => onPopup("搜索任务")} />
+          <NextStep label="查看草稿" onClick={() => onNavigate(3)} />
         )}
       </div>
     );
@@ -686,26 +753,23 @@ function PageAction({
     return <button onClick={() => onPopup("编辑职位描述")}>编辑职位描述</button>;
   }
   if (page === 3) {
+    // Printing is inspection of the draft, never delivery: the export page owns
+    // delivery. The paper carries a watermark while the content is unreviewed.
     return (
-      <button onClick={() => onPopup("审查说明")}>
-        <ShieldCheck />
-        前往审查
-      </button>
+      <div className="cluster">
+        <button onClick={() => window.print()}>
+          <Printer />
+          打印草稿
+        </button>
+        <NextStep label="前往审查" onClick={() => onNavigate(4)} />
+      </div>
     );
   }
   if (page === 4) {
     return (
       <button onClick={() => onPopup("审查说明")}>
         <ShieldCheck />
-        授权规则
-      </button>
-    );
-  }
-  if (page === 5) {
-    return (
-      <button className="primary" onClick={() => window.print()}>
-        <Printer />
-        打印当前视图
+        审查说明
       </button>
     );
   }
@@ -795,7 +859,7 @@ function LibraryPage({
                 <span>
                   {item.fact.slice(0, 160)}
                   <small>
-                    {item.id} · {item.status}
+                    {item.id} · {factStatusText(item.status)}
                   </small>
                 </span>
               </div>
@@ -1078,7 +1142,7 @@ function JobPage({
               <span>
                 {item.text}
                 <small>
-                  {item.requirementId} · {item.kind} · {supportLabel(item.status)}
+                  {item.requirementId} · {requirementKindText(item.kind)} · {supportLabel(item.status)}
                 </small>
               </span>
             </div>
@@ -1131,6 +1195,7 @@ function EditorPage({
   setSelectedClaim,
   live,
   onRun,
+  guardRef,
 }: {
   task: TaskSnapshot;
   outline: DraftOutline;
@@ -1141,6 +1206,7 @@ function EditorPage({
   setSelectedClaim: (value: string | null) => void;
   live: ReturnType<typeof useLive>;
   onRun: (scope: string, action: () => Promise<unknown>) => Promise<void>;
+  guardRef?: React.RefObject<(() => boolean) | null>;
 }) {
   const [panel, setPanel] = useState(0);
   const [editing, setEditing] = useState(false);
@@ -1158,6 +1224,27 @@ function EditorPage({
   const selectedEvidence = selected
     ? evidence.filter((fact) => selected.evidenceIds.includes(fact.id))
     : [];
+  // The editor holds one draft at a time. Anything that would replace it —
+  // another sentence, the cancel button, a page change — asks first instead of
+  // dropping typed text without a word.
+  const dirty = editing && selected ? draftText.trim() !== selected.text.trim() : false;
+  const unsaved = dirty
+    ? "正文有未保存的修改，离开后会丢失。确定放弃这次修改吗？"
+    : null;
+
+  function leaveEdit(): boolean {
+    if (unsaved && !window.confirm(unsaved)) return false;
+    setEditing(false);
+    return true;
+  }
+
+  useEffect(() => {
+    if (!guardRef) return;
+    guardRef.current = () => !dirty || window.confirm(unsaved!);
+    return () => {
+      guardRef.current = null;
+    };
+  }, [dirty, guardRef, unsaved]);
 
   async function save() {
     const value = draftText.trim();
@@ -1196,7 +1283,7 @@ function EditorPage({
         ))}
       </div>
       <div className={"editor panel" + panel}>
-        <article className="paper" aria-label="简历正文">
+        <article className="paper" aria-label="简历正文" data-preview={!contentReviewed(task, live.versions)}>
           <h1>{outline.name ?? "未命名"}</h1>
           <p>
             {outline.subtitle ?? "求职意向"}
@@ -1219,7 +1306,9 @@ function EditorPage({
                     <div className="cluster" key={bullet.claimId}>
                       <button
                         className={"sentence " + (selected?.claimId === bullet.claimId ? "selected" : "")}
+                        aria-pressed={selected?.claimId === bullet.claimId}
                         onClick={() => {
+                          if (bullet.claimId !== selected?.claimId && !leaveEdit()) return;
                           setSelectedClaim(bullet.claimId);
                           setPanel(1);
                           if (innerWidth <= 1000) window.scrollTo(0, 0);
@@ -1258,8 +1347,12 @@ function EditorPage({
                     <h3>当前表述</h3>
                     <button
                       onClick={() => {
+                        if (editing) {
+                          if (leaveEdit()) setDraftText(selected.text);
+                          return;
+                        }
                         setDraftText(selected.text);
-                        setEditing(!editing);
+                        setEditing(true);
                       }}
                     >
                       {editing ? "取消" : "修改"}
@@ -1290,7 +1383,7 @@ function EditorPage({
                       <blockquote key={fact.id}>
                         {fact.fact}
                         <small>
-                          {fact.id} · {fact.status}
+                          {fact.id} · {factStatusText(fact.status)}
                         </small>
                       </blockquote>
                     ))
@@ -1678,13 +1771,13 @@ function Modals({
         <p>{capabilities ? `模型 ${capabilities.model}` : "尚未取得能力信息。"}</p>
         {capabilities ? (
           <ul className="rules">
-            <li>Codex：{capabilities.codex.status}</li>
-            <li>登录：{capabilities.authentication.status}</li>
-            <li>项目配置：{capabilities.project.status}</li>
-            <li>对话：{capabilities.conversation.status}</li>
-            <li>独立审查：{capabilities.independentReview.status}</li>
-            <li>PDF 渲染：{capabilities.pdfRender.status}</li>
-            <li>DOCX 渲染：{capabilities.docxRender.status}</li>
+            <li>Codex：{capabilityText(capabilities.codex.status)}</li>
+            <li>登录：{capabilityText(capabilities.authentication.status)}</li>
+            <li>项目配置：{capabilityText(capabilities.project.status)}</li>
+            <li>对话：{capabilityText(capabilities.conversation.status)}</li>
+            <li>独立审查：{capabilityText(capabilities.independentReview.status)}</li>
+            <li>PDF 渲染：{capabilityText(capabilities.pdfRender.status)}</li>
+            <li>DOCX 渲染：{capabilityText(capabilities.docxRender.status)}</li>
             <li>Skills：{capabilities.skills.length}</li>
           </ul>
         ) : null}

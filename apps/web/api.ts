@@ -93,7 +93,12 @@ async function request<T>(
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiFailure("network", "The local bridge is not reachable.", true, 0);
+    throw new ApiFailure(
+      "network",
+      "本地 Bridge 未连接。请确认它正在运行，然后刷新页面。",
+      true,
+      0,
+    );
   }
   if (response.status === 204) return undefined as T;
   const text = await response.text();
@@ -112,11 +117,16 @@ async function request<T>(
       if (!options.retried && (await renewSession())) {
         return request<T>(method, path, body, { ...options, retried: true });
       }
-      throw new ApiFailure("unauthorized", "This page lost its local session. Reload to reconnect.", false, 401);
+      throw new ApiFailure(
+        "unauthorized",
+        "本地会话已失效。刷新页面即可重新连接。",
+        false,
+        401,
+      );
     }
     throw new ApiFailure(
       failure?.code ?? "internal",
-      failure?.message ?? `The bridge answered ${response.status}.`,
+      failure?.message ?? `Bridge 返回了 ${response.status}，本次操作没有完成。`,
       failure?.retryable ?? response.status >= 500,
       response.status,
       failure?.details,

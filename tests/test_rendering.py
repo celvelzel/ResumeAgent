@@ -379,6 +379,59 @@ class VisualAcceptanceTests(unittest.TestCase):
             self.assertIn('machine-checked',docx['visual_qa']['reason'])
 
     @requires_font
+    def test_the_bundled_converter_renders_the_english_export(self):
+        # The converter that ships with the project is a real renderer, not a
+        # fixture: its pages must pass the same audit a desktop conversion does.
+        d,c=resume_demo()
+        converter=Path(__file__).resolve().parents[1]/'scripts'/'presentation'/'docx_convert.py'
+        render_resume(d,c,self.output,review=review(d,'PENDING',catalog=c),preview=True,
+                      converter=str(converter))
+        report=self.report();docx=report['formats']['docx'];audit=docx['render_audit']
+        self.assertEqual(docx['visual_qa']['status'],'RENDERED')
+        self.assertEqual(audit['status'],'PASS')
+        self.assertEqual(audit['coverage']['missing_claim_ids'],[])
+        self.assertTrue(audit['bounds']['passed'])
+        self.assertTrue(audit['possible_overlap']['passed'])
+        self.assertGreaterEqual(audit['minimum_rendered_font_pt'],load_template('en-classic')['body_pt']-.5)
+        self.assertEqual(report['formats']['docx']['page_count'],audit['page_count'])
+        self.assertEqual(len(report['files']['docx_pngs']),audit['page_count'])
+        self.assertTrue((self.output/report['files']['docx_pdf']).is_file())
+
+    @requires_font
+    def test_the_bundled_converter_renders_the_v6_export_with_a_photo(self):
+        # Anchored pictures, the section strip, tab stops and hanging bullets are
+        # the constructs this converter exists to lay out for the v6 template.
+        from PIL import Image
+        d,c=resume_demo('zh-CN',entry_count=2,bullets_per_entry=2)
+        photo=self.root/'synthetic.png'
+        Image.new('RGB',(100,140),'#6285A4').save(photo)
+        converter=Path(__file__).resolve().parents[1]/'scripts'/'presentation'/'docx_convert.py'
+        render_resume(d,c,self.output,'cn-v6',review=review(d,catalog=c),
+                      converter=str(converter),photo_path=photo)
+        report=self.report();audit=report['formats']['docx']['render_audit']
+        self.assertEqual(audit['status'],'PASS')
+        self.assertEqual(audit['coverage']['missing_claim_ids'],[])
+        self.assertEqual(audit['page_count'],report['formats']['pdf']['page_count'])
+        self.assertGreaterEqual(audit['minimum_rendered_font_pt'],load_template('cn-v6')['body_pt']-.5)
+
+    def test_the_bundled_converter_refuses_content_it_cannot_place(self):
+        # Dropping a table silently would let an incomplete page pass the check.
+        from docx import Document
+        source=self.root/'table.docx'
+        document=Document()
+        document.add_paragraph('Synthetic paragraph')
+        document.add_table(rows=1,cols=1).cell(0,0).text='Synthetic table cell'
+        document.save(str(source))
+        converter=Path(__file__).resolve().parents[1]/'scripts'/'presentation'/'docx_convert.py'
+        outdir=self.root/'converted'
+        result=subprocess.run([sys.executable,str(converter),'--headless','--convert-to','pdf',
+                               '--outdir',str(outdir),str(source)],
+                              capture_output=True,text=True)
+        self.assertEqual(result.returncode,2)
+        self.assertIn('tables',result.stderr)
+        self.assertFalse((outdir/'table.pdf').exists())
+
+    @requires_font
     def test_a_broken_converter_stops_the_export(self):
         d,c=resume_demo()
         broken=self.root/'broken.py'

@@ -34,7 +34,11 @@ export interface BridgeConfig {
   /** Only this model is used for connectivity checks and default turns. */
   model: string;
   pythonExecutable: string;
-  /** Optional DOCX converter (e.g. soffice). Never auto-discovered. */
+  /**
+   * DOCX converter. The default is this project's own renderer, which ships
+   * with the repository; `RESUMEAGENT_DOCX_CONVERTER` replaces it. Nothing is
+   * discovered from a desktop installation.
+   */
   docxConverter: string | null;
   /** Session cookie name; value is random per process. */
   sessionCookie: string;
@@ -80,7 +84,9 @@ export function loadConfig(overrides: Partial<BridgeConfig> = {}): BridgeConfig 
     codexBinary: defaultCodex(),
     model: env('RESUMEAGENT_MODEL') ?? 'auto/deepseek-v4.1-flash',
     pythonExecutable: defaultPython(),
-    docxConverter: env('RESUMEAGENT_DOCX_CONVERTER') ?? null,
+    docxConverter:
+      env('RESUMEAGENT_DOCX_CONVERTER') ??
+      resolve(REPO_ROOT, 'scripts', 'presentation', 'docx_convert.py'),
     sessionCookie: 'resumeagent_session',
     allowedOrigins: [
       `http://127.0.0.1:${port}`,

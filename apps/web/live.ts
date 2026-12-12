@@ -83,6 +83,14 @@ export function useLive(initialTaskId: string | null): LiveController {
   const reconciled = useRef<Set<string>>(new Set());
   /** Tasks with a resync-driven snapshot load already in flight. */
   const resyncing = useRef<Set<string>>(new Set());
+  /**
+   * One snapshot load per task at a time. The mount, the auto-selection and the
+   * socket's first open can all ask for the same task within a few hundred
+   * milliseconds; sharing the request keeps that to one round trip and one
+   * render. A settled entry is removed, so a later ask fetches again.
+   */
+  const pending = useRef<Map<string, Promise<void>>>(new Map());
+  const everConnected = useRef(false);
   const mounted = useRef(true);
 
   const patch = useCallback((next: Partial<LiveState>) => {
@@ -107,7 +115,7 @@ export function useLive(initialTaskId: string | null): LiveController {
     }
   }, [patch]);
 
-  const loadTask = useCallback(
+  const fetchTask = useCallback(
     async (taskId: string) => {
       try {
         let task = await api.task(taskId);
@@ -149,6 +157,17 @@ export function useLive(initialTaskId: string | null): LiveController {
       }
     },
     [patch],
+  );
+
+  const loadTask = useCallback(
+    (taskId: string): Promise<void> => {
+      const inFlight = pending.current.get(taskId);
+      if (inFlight) return inFlight;
+      const run = fetchTask(taskId).finally(() => pending.current.delete(taskId));
+      pending.current.set(taskId, run);
+      return run;
+    },
+    [fetchTask],
   );
 
   const loadMessages = useCallback(
@@ -259,8 +278,11 @@ export function useLive(initialTaskId: string | null): LiveController {
         patch({ streamConnected: connected });
         // Coming back after a bridge restart: the socket reconnected, so rebuild
         // what this page shows from the snapshot instead of trusting stale state.
-        // `reload` also re-selects the shown task.
-        if (connected && !was) void reload();
+        // `reload` also re-selects the shown task. The first open is not a
+        // reconnect — the mount already loaded everything — so it must not
+        // repeat that work.
+        if (connected && was && everConnected.current) void reload();
+        if (connected) everConnected.current = true;
       },
     });
     streamRef.current = stream;

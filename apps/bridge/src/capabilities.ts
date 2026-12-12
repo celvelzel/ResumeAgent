@@ -273,7 +273,10 @@ export class CapabilityProbe {
 
   private async probePython(): Promise<PreflightReport | null> {
     try {
-      const report = await this.python.json<PreflightReport>('preflight.py', [], 60_000);
+      // The report must describe the same converter the export will use, or
+      // the capability and the render disagree about DOCX page checks.
+      const args = this.config.docxConverter ? ['--converter', this.config.docxConverter] : [];
+      const report = await this.python.json<PreflightReport>('preflight.py', args, 60_000);
       return report;
     } catch (error) {
       this.logger.warn('capabilities.python_failed', { reason: message(error) });

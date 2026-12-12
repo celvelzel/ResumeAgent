@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T11:40:00Z",
+  "title": "Design System · ResumeAgent",
+  "extensions": {
+    "colorMeta": {
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#172541", "tonalRamp": ["#0a1120", "#101a2e", "#172541", "#283e5e", "#465570", "#546079", "#a2b1cd", "#d2dcef"] },
+      "page": { "role": "neutral", "displayName": "Page Warm White", "canonical": "#fafaf8", "tonalRamp": ["#171716", "#3d3c39", "#6b6a65", "#96958e", "#c2c1ba", "#e3e6ec", "#f4f6fa", "#fafaf8"] },
+      "surface": { "role": "neutral", "displayName": "Paper", "canonical": "#ffffff", "tonalRamp": ["#111318", "#2a2e38", "#4c5261", "#7b8290", "#a8aeba", "#ccd3df", "#edeff2", "#ffffff"] },
+      "action": { "role": "primary", "displayName": "Group Indigo", "canonical": "#2858df", "tonalRamp": ["#0b1a4d", "#122a75", "#1b3fa3", "#2858df", "#5a83ea", "#8fadf3", "#c4d4f9", "#edf3ff"] },
+      "navigation": { "role": "primary", "displayName": "Midnight Rail", "canonical": "#11213f", "tonalRamp": ["#070d19", "#0c162b", "#11213f", "#1b3157", "#27436f", "#3c5c8b", "#7890b3", "#d2dcef"] },
+      "warn-ink": { "role": "tertiary", "displayName": "Proofing Amber Ink", "canonical": "#6f4500", "tonalRamp": ["#2a1a00", "#472c00", "#6f4500", "#915000", "#b36a12", "#d99240", "#f0c58a", "#fff5e2"] },
+      "ok-ink": { "role": "tertiary", "displayName": "Confirmed Green", "canonical": "#0f5c42", "tonalRamp": ["#05261b", "#0a3d2c", "#0f5c42", "#127158", "#1ba48a", "#5cc7ac", "#a8e5d5", "#e8f7f0"] },
+      "error-ink": { "role": "tertiary", "displayName": "Alert Red", "canonical": "#8a1f1f", "tonalRamp": ["#3a0a0a", "#5c1212", "#8a1f1f", "#a82c2c", "#cf4d4d", "#e58a8a", "#f5c2c2", "#fdeeee"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "每页唯一标题。" },
+      "headline": { "displayName": "Headline", "purpose": "区块标题与工作台当前任务名。" },
+      "title": { "displayName": "Title", "purpose": "卡片内小节、稿件内经历标题。" },
+      "body": { "displayName": "Body", "purpose": "正文与说明；稿件内 14px。" },
+      "label": { "displayName": "Label", "purpose": "元信息、表头、状态片。" },
+      "mono": { "displayName": "Mono", "purpose": "原始资料引用区，保留换行与空格。" }
+    },
+    "shadows": [
+      { "name": "popover-lift", "value": "0 8px 30px rgba(23,37,65,0.15)", "purpose": "任务行操作菜单、搜索弹层等临时浮层。" },
+      { "name": "tab-lift", "value": "0 2px 5px rgba(36,55,101,0.08)", "purpose": "分段控件中被选中的格子。" }
+    ],
+    "motion": [
+      { "name": "state-fade", "value": "background 0.16s, color 0.16s", "purpose": "按钮悬停与选中的颜色反馈。" },
+      { "name": "plane-glide", "value": "transform 0.65s cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "工作台插画中折纸飞机的悬停位移；prefers-reduced-motion 时关闭。" }
+    ],
+    "breakpoints": [
+      { "name": "tablet", "value": "1000px" },
+      { "name": "phone", "value": "700px" },
+      { "name": "phone-flight", "value": "460px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "推进当前任务的主操作；每页最多一个。",
+      "html": "<button class=\"ds-btn-primary\">前往审查 <svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"m13 6 6 6-6 6\"/></svg></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: #2858df; color: #fff; font: inherit; font-weight: 550; font-size: 15px; padding: 11px 19px; border: 0; border-radius: 8px; cursor: pointer; white-space: nowrap; transition: background .16s, color .16s; } .ds-btn-primary:hover { background: #1846c2; } .ds-btn-primary:focus-visible { outline: 3px solid #2858df; outline-offset: 2px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "不推进流程的动作：打印草稿、编辑、关闭。",
+      "html": "<button class=\"ds-btn-ghost\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 9V2h12v7\"/><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\"/></svg>打印草稿</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; gap: 10px; background: none; color: #172541; font: inherit; font-size: 15px; padding: 7px; border: 0; border-radius: 8px; cursor: pointer; transition: background .16s, color .16s; } .ds-btn-ghost:hover { background: #edf1fa; color: #2858df; } .ds-btn-ghost:focus-visible { outline: 3px solid #2858df; outline-offset: 2px; } .ds-btn-ghost:disabled { opacity: .62; cursor: not-allowed; }"
+    },
+    {
+      "name": "Rail Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "固定深蓝导航，当前项为亮群青底。",
+      "html": "<nav class=\"ds-rail\"><button class=\"ds-rail-item\">工作台</button><button class=\"ds-rail-item ds-rail-current\" aria-current=\"page\">简历编辑</button><button class=\"ds-rail-item\">导出中心</button></nav>",
+      "css": ".ds-rail { display: flex; flex-direction: column; gap: 8px; width: 232px; padding: 16px; background: #11213f; border-radius: 0 14px 14px 0; } .ds-rail-item { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 16px; background: none; border: 0; border-radius: 8px; color: #d2dcef; font: inherit; font-size: 15px; text-align: left; cursor: pointer; transition: background .16s, color .16s; } .ds-rail-item:hover { background: #203455; color: #fff; } .ds-rail-current { background: #2d5bea; color: #fff; font-weight: 600; } .ds-rail-item:focus-visible { outline: 3px solid #739aff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Stage Chip",
+      "kind": "chip",
+      "refersTo": "chip-stage",
+      "description": "任务当前阶段。六种配色，每种都带文字，颜色只是第二信号。",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-chip ds-chip-0\"><i></i>整理经历</span><span class=\"ds-chip ds-chip-1\"><i></i>预览文件</span><span class=\"ds-chip ds-chip-4\"><i></i>待审预览</span></div>",
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 8px; } .ds-chip { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 6px; font-size: 13px; white-space: nowrap; } .ds-chip i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; } .ds-chip-0 { background: #edf0f4; color: #59637b; } .ds-chip-1 { background: #e0f6ef; color: #127158; } .ds-chip-4 { background: #fff0d9; color: #915000; }"
+    },
+    {
+      "name": "Segmented Filter",
+      "kind": "chip",
+      "refersTo": "tab-selected",
+      "description": "任务列表筛选。灰底轨道，选中格为白底带轻阴影。",
+      "html": "<div class=\"ds-seg\" role=\"group\"><button class=\"ds-seg-btn\" aria-pressed=\"true\">全部</button><button class=\"ds-seg-btn\" aria-pressed=\"false\">进行中</button><button class=\"ds-seg-btn\" aria-pressed=\"false\">已归档</button></div>",
+      "css": ".ds-seg { display: inline-flex; gap: 2px; padding: 4px; background: #edeff2; border-radius: 9px; } .ds-seg-btn { font: inherit; font-size: 14px; padding: 6px 16px; border: 0; border-radius: 6px; background: none; color: #546079; cursor: pointer; transition: background .16s, color .16s; } .ds-seg-btn[aria-pressed=\"true\"] { background: #fff; color: #1846c2; font-weight: 600; box-shadow: 0 2px 5px rgba(36,55,101,.08); } .ds-seg-btn:hover { color: #2858df; } .ds-seg-btn:focus-visible { outline: 3px solid #2858df; outline-offset: 2px; }"
+    },
+    {
+      "name": "Task Row",
+      "kind": "card",
+      "description": "品牌方块 + 任务名 + 公司 + 阶段片 + 版本 + 时间 + 操作。窄屏把版本与时间并入任务名下方。",
+      "html": "<div class=\"ds-row\"><span class=\"ds-brand\">S</span><span class=\"ds-row-name\">Synthetic English 3B run<small>Sample Product</small></span><span class=\"ds-chip ds-chip-1\"><i></i>预览文件</span><span class=\"ds-row-meta\">V2</span><span class=\"ds-row-meta\">1 小时前</span></div>",
+      "css": ".ds-row { display: grid; grid-template-columns: 40px minmax(0,1fr) auto 84px 96px; align-items: center; gap: 14px; padding: 15px 2.6%; background: #fff; border-bottom: 1px solid #e3e6ec; font-size: 14px; color: #546079; } .ds-brand { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: #406df4; color: #fff; font-weight: 600; } .ds-row-name { display: flex; flex-direction: column; gap: 2px; color: #172541; font-weight: 600; font-size: 15px; } .ds-row-name small { color: #546079; font-weight: 400; font-size: 13px; } .ds-row-meta { font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Notice",
+      "kind": "card",
+      "description": "提示条。信息、警告、错误、成功四种语义，橙色只表示“等你处理”。",
+      "html": "<div class=\"ds-notice\"><div><b>视觉验收仍待完成</b><span>每个格式仍需分别完成逐页视觉验收。</span></div></div>",
+      "css": ".ds-notice { display: flex; align-items: flex-start; gap: 14px; padding: 13px 16px; border-radius: 10px; background: #fff5e2; color: #6f4500; font-size: 14px; } .ds-notice div { display: flex; flex-direction: column; gap: 3px; } .ds-notice b { font-weight: 600; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "表单输入。软底、细描边、7px 圆角。",
+      "html": "<label class=\"ds-field\">职位描述<textarea class=\"ds-input\" rows=\"3\">负责产品需求分析，开展用户研究。</textarea></label>",
+      "css": ".ds-field { display: block; font-size: 14px; color: #172541; } .ds-input { display: block; width: 100%; margin-top: 7px; padding: 11px; background: #f8f9fc; border: 1px solid #ccd3df; border-radius: 7px; color: #172541; font: inherit; resize: vertical; } .ds-input:focus-visible { outline: 3px solid #2858df; outline-offset: 2px; }"
+    },
+    {
+      "name": "Paper",
+      "kind": "custom",
+      "description": "简历稿件。5px 圆角、7% 内边距；待审版本打印时显示水印。",
+      "html": "<article class=\"ds-paper\"><h1>林夏</h1><p class=\"ds-paper-sub\">求职意向　AI 产品经理　·　lin@example.com</p><h3>实践经历</h3><p><b>星野科技 · 产品实习生</b><span class=\"ds-paper-date\">2025.06 – 2025.11</span></p><p>参与智能客服助手的需求分析和功能上线。</p></article>",
+      "css": ".ds-paper { padding: 7%; background: #fff; border: 1px solid #e3e6ec; border-radius: 5px; font-size: 14px; color: #172541; } .ds-paper h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -0.03em; } .ds-paper h3 { margin: 22px 0 10px; padding-bottom: 5px; border-bottom: 1px solid #254780; color: #254780; font-size: 16px; } .ds-paper p { margin: 8px 0; line-height: 1.85; color: #283e5e; } .ds-paper b { color: #172541; } .ds-paper-sub { color: #546079; } .ds-paper-date { float: right; color: #546079; font-size: 13px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "航邮信笺",
+    "overview": "把一封还没寄出的求职信放在书桌上。深蓝的导航像一本装订好的册子，正文是一张暖白的纸，群青的折纸飞机只出现在品牌标志与工作台的当前任务区——它表示“还在路上”，不表示“已经寄出”。橙色不是错误，而是校对标记：凡是没有经过人或独立审查确认的内容，都用橙色提醒，并且永远配一句文字，不靠颜色单独表意。\n\n界面是 Operate 模式：求职者在任务列表里找到下一步，进入同一份稿件逐句核对依据。所以密度优先于抒情，重复出现的控件（任务行、状态片、分段筛选、导出卡片）必须一眼可辨、位置稳定。品牌感来自精确的细节——纸张的圆角比面板小、正文行高比列表松、导航里唯一的高饱和蓝只留给“当前”。\n\n所有示例内容都是合成的，界面本身也要说明这一点：示例徽标、版本号、待审水印同时出现，缺一不可。",
+    "keyCharacteristics": [
+      "深蓝固定导航 + 暖白纸面，两级明度差承担全部层级",
+      "唯一强调色群青，只出现在当前操作、选中项与引用标记",
+      "橙色专用于“待人工确认”，始终伴随文字",
+      "平面为主，只有弹出菜单与选中页签使用阴影"
+    ],
+    "rules": [
+      { "name": "The One Accent Rule", "body": "群青只用于“当前可操作”与“当前被选中”。同一屏出现两处以上大块群青时，其中一处一定是错的。", "section": "colors" },
+      { "name": "The Amber Is Human Rule", "body": "橙色只表示“还没有人确认”。任何机器判定失败用红色，任何自动通过用绿色。永远不要把橙色用在“进度落后”这类时间概念上。", "section": "colors" },
+      { "name": "The Never Color Alone Rule", "body": "每个状态片都带文字（预览文件 / 整理经历 / 已完成）。删掉颜色，信息仍然完整。", "section": "colors" },
+      { "name": "The Paper Is Tighter Rule", "body": "稿件正文字号比界面小 1px，行高却更松（1.85）。纸张靠“更密但更好读”与界面区分，不靠衬线字体。", "section": "typography" },
+      { "name": "The Two-Column Floor Rule", "body": "编辑器右栏最小 260px，稿件永远先拿到空间。窄屏不是把两栏压扁，而是换成页签。", "section": "layout" },
+      { "name": "The Flat-By-Default Rule", "body": "静止的卡片没有阴影。看到投影时，问一句“它是不是刚刚浮起来”，答案不是“是”就删掉。", "section": "elevation" },
+      { "name": "The Smaller Radius, Smaller Object Rule", "body": "元素越小，圆角越小；永远不要让一个 32px 的小方块带 14px 圆角。", "section": "shapes" }
+    ],
+    "dos": [
+      "Do 用群青表示“当前”，并且一屏只出现一个主要群青操作。",
+      "Do 给每个状态片配文字；颜色只是加速识别的第二信号。",
+      "Do 让禁用控件旁边有一行可见的原因说明（.needLine），不要只写在 title 里。",
+      "Do 在 ≤ 700px 把所有触控目标做到 44×44px，即使图标本身只有 19px。",
+      "Do 让打印/预览始终带待审水印，直到该版本的内容审查真的通过。"
+    ],
+    "donts": [
+      "Don't 用橙色表示失败或延误；橙色只表示“等待人工确认”。",
+      "Don't 给静止的卡片加投影，或用投影替代描边。",
+      "Don't 把浏览器打印当作正式导出；正式导出必须经过内容审查与逐页验收。",
+      "Don't 在小元素上使用大圆角，或引入胶囊形按钮。",
+      "Don't 用颜色区分“事实是否成立”——证据状态（已确认 / 待确认 / 冲突）必须写字。"
+    ]
+  }
+}

@@ -191,6 +191,9 @@ def render_resume(draft, catalog, output_dir, template=None, evidence_map=None,
                                               json.dumps(rendered['audit'], ensure_ascii=True))
             docx_report['visual_qa'] = rendered['visual_qa']
             docx_report['render_audit'] = rendered['audit']
+            # Acceptance checks the pages a person can actually open; the count
+            # comes from the conversion, not from a paragraph estimate.
+            docx_report['page_count'] = rendered['audit']['page_count']
             files['docx_pdf'] = rendered['pdf_name']
             files['docx_pngs'] = rendered['png_names']
         else:

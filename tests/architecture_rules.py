@@ -22,7 +22,8 @@ LAYERS = (
 # Modules allowed to touch the filesystem. Domain and contract modules stay read-only.
 WRITER_MODULES = frozenset({
     'scripts.content_quality', 'scripts.persist_refinement', 'scripts.render_resume',
-    'scripts.run_state', 'scripts.presentation.docx_format', 'scripts.presentation.docx_render',
+    'scripts.run_state', 'scripts.presentation.docx_convert',
+    'scripts.presentation.docx_format', 'scripts.presentation.docx_render',
     'scripts.presentation.page_images', 'scripts.presentation.pdf_format',
 })
 
