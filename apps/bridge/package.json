@@ -1,0 +1,24 @@
+{
+  "name": "@resumeagent/bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local loopback bridge between the ResumeAgent web UI and the Codex app-server.",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "dev": "node --experimental-strip-types src/main.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --experimental-strip-types --test test/*.test.ts test/*.test.mjs",
+    "pretest": "npm run build"
+  },
+  "dependencies": {
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/ws": "^8.5.13",
+    "typescript": "^5.9.3"
+  }
+}

@@ -4,9 +4,10 @@ import hashlib
 from io import BytesIO
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
-import tempfile
+import uuid
 
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -18,6 +19,7 @@ from scripts.presentation import PREVIEW_MARK
 from scripts.presentation.docx_format import write_docx
 from scripts.presentation.docx_render import render_docx_pages
 from scripts.presentation.layout_audit import audit_docx_layout
+from scripts.presentation.page_images import rasterize_pages
 from scripts.presentation.pdf_format import audit_pdf, write_pdf
 from scripts.presentation.text_layout import check_plain_text
 from scripts.presentation.v6 import Photo
@@ -25,6 +27,38 @@ from scripts.templates import load_template
 from scripts.workspace_paths import ensure_output_path
 
 PREVIEW = PREVIEW_MARK
+
+
+class _Stage:
+    """A staging directory beside the export that inherits the parent's access.
+
+    `tempfile.mkdtemp` asks for mode 0700, and Windows turns that into a
+    *protected* DACL: only SYSTEM, Administrators and the creating owner can read
+    it. `rename` then carries that DACL to the final export, so a render made by
+    the agent sandbox becomes unreadable to the bridge and the person, and its
+    pages cannot be opened for acceptance. Creating the directory without an
+    explicit mode instead inherits the parent's readable DACL, which survives the
+    rename. Cleanup still happens on failure.
+    """
+
+    def __init__(self, parent):
+        self.parent = Path(parent)
+        self.path = None
+
+    def __enter__(self):
+        while True:
+            candidate = self.parent / ('.resume-stage-' + uuid.uuid4().hex[:12])
+            try:
+                candidate.mkdir()
+            except FileExistsError:
+                continue
+            self.path = candidate
+            return candidate
+
+    def __exit__(self, exc_type, exc, traceback):
+        if self.path is not None and self.path.exists():
+            shutil.rmtree(self.path, ignore_errors=True)
+        return False
 
 
 def _read_photo(path):
@@ -118,8 +152,9 @@ def render_resume(draft, catalog, output_dir, template=None, evidence_map=None,
     output.parent.mkdir(parents=True, exist_ok=True)
     status = 'PREVIEW' if preview else 'FINAL_EXPORT'
     stem = 'resume-preview' if preview else 'resume'
-    with tempfile.TemporaryDirectory(prefix='.resume-stage-', dir=output.parent) as temp:
+    with _Stage(output.parent) as temp:
         stage = Path(temp)
+
         pdf_path = stage / (stem + '.pdf')
         docx_path = stage / (stem + '.docx')
         layout = write_pdf(pdf_path, blocks, settings, environment['font'], preview, photo)
@@ -138,7 +173,13 @@ def render_resume(draft, catalog, output_dir, template=None, evidence_map=None,
             if len(png_names) != pdf_report['page_count']:
                 raise ArtifactValidationError('Poppler did not produce one PNG per PDF page')
         else:
-            pdf_report['warnings'].append('Poppler unavailable; PNG previews not generated')
+            # The page is only inspectable if it can be shown, and Poppler is a
+            # convenience, not a requirement: the bundled rasterizer writes the
+            # same page images from the file that was just checked.
+            png_names = rasterize_pages(pdf_path, stage)
+            if len(png_names) != pdf_report['page_count']:
+                raise ArtifactValidationError('Page images did not match the PDF page count')
+            pdf_report['warnings'].append('Poppler unavailable; page images were rasterized by pypdfium2')
         files = {'pdf': pdf_path.name, 'docx': docx_path.name, 'pngs': png_names}
         warnings = ['Visual acceptance remains pending separately for each format']
         warnings.extend(docx_report['layout_audit']['warnings'])

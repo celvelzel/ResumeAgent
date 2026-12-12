@@ -121,7 +121,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
 ```
 
-预检会报告依赖、字形覆盖及可用的渲染工具。中文导出需要能覆盖正文的字体，可用 `--font` 指定。Poppler 的 `pdftoppm` 用于生成 PDF 页面 PNG。
+预检会报告依赖、字形覆盖及可用的渲染工具。中文导出需要能覆盖正文的字体，可用 `--font` 指定。Poppler 的 `pdftoppm` 用于生成 PDF 页面 PNG；未安装时由随 `pdfplumber` 安装的 pypdfium2 生成同样的逐页图片。
 
 CI 在 Windows 上用 Python 3.11 和 3.12 跑静态校验及合成回归测试。另一个视觉任务以默认模板渲染中英文合成样例，核对报告与实际页面文件，并保留页面供人工检查。实际 Codex 会话中的 Skill 发现、Agent 调用和独立审查仍需在会话中验证。详见[测试说明](tests/README.md)、[CI 与架构规则](docs/architecture/CI.md)、[维护走查与整体验收](docs/architecture/MAINTENANCE.md)与[验证报告](VALIDATION_REPORT.md)。
 

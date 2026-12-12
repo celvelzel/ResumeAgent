@@ -3,6 +3,11 @@ __pycache__/
 .venv/
 .env
 
+# Node workspaces: build output is generated, dependencies are installed.
+node_modules/
+apps/*/dist/
+packages/*/dist/
+
 # Isolated governance worktrees live inside the repository checkout.
 /.worktrees/
 

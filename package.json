@@ -1,0 +1,20 @@
+{
+  "name": "resumeagent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local ResumeAgent workspace: web UI, loopback bridge and shared contracts.",
+  "workspaces": [
+    "packages/contracts",
+    "apps/bridge",
+    "apps/web"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build:contracts": "npm run build --workspace @resumeagent/contracts",
+    "build:web": "npm run build --workspace resumeagent-web",
+    "build:bridge": "npm run build --workspace @resumeagent/bridge",
+    "build": "npm run build:contracts && npm run build:bridge && npm run build:web",
+    "start": "npm run start --workspace @resumeagent/bridge"
+  }
+}

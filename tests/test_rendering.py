@@ -64,6 +64,20 @@ class RenderingTests(unittest.TestCase):
         self.assertIn('PREVIEW',Document(str(self.output/'resume-preview.docx')).sections[0].header.paragraphs[0].text)
         with self.assertRaises(ArtifactValidationError):render_resume(d,c,self.output,review=review(d,catalog=c))
     @requires_font
+    def test_export_directory_inherits_readable_access(self):
+        # Staging with a mode-0700 temp directory gives Windows a protected DACL,
+        # and the rename carries it to the export: only the rendering identity can
+        # open the files, so the bridge and the person cannot show the pages.
+        d,c=resume_demo()
+        render_resume(d,c,self.output,review=review(d,'PENDING',catalog=c),preview=True)
+        self.assertTrue((self.output/'presentation-report.json').is_file())
+        if sys.platform=='win32':
+            # icacls writes in the console code page, not UTF-8, so decode explicitly.
+            listing=subprocess.run(['icacls',str(self.output)],capture_output=True)
+            self.assertEqual(listing.returncode,0,listing.stderr.decode('mbcs','replace'))
+            acl=listing.stdout.decode('mbcs','replace')
+            self.assertIn('(I)',acl,'the export must inherit its parent access instead of a protected DACL')
+    @requires_font
     def test_many_claims_multipage_and_reorder(self):
         d,c=resume_demo(entry_count=7,bullets_per_entry=5)
         self.assertGreater(len(d['claims']),22)
@@ -352,15 +366,17 @@ class VisualAcceptanceTests(unittest.TestCase):
         self.assertEqual(report['files']['docx_pdf'],'resume-preview-docx.pdf')
         self.assertTrue((self.output/'resume-preview-docx.pdf').is_file())
         self.assertFalse(report['delivery_ready'])
-        # Page images need Poppler; without it the render still happens and the
-        # report says why there are none.
+        # Page images come from Poppler when it is installed, otherwise from the
+        # bundled rasterizer; either way the converted pages can be inspected.
         if preflight('Resume')['poppler']['pdftoppm']:
             self.assertEqual(len(report['files']['docx_pngs']),1)
             self.assertTrue(report['files']['docx_pngs'][0].startswith('resume-preview-docx-page-'))
             self.assertIn('machine-checked',docx['visual_qa']['reason'])
         else:
-            self.assertEqual(report['files']['docx_pngs'],[])
-            self.assertIn('Poppler is unavailable',docx['visual_qa']['reason'])
+            self.assertEqual(len(report['files']['docx_pngs']),1)
+            self.assertTrue(report['files']['docx_pngs'][0].startswith('resume-preview-docx-page-'))
+            self.assertTrue((self.output/report['files']['docx_pngs'][0]).is_file())
+            self.assertIn('machine-checked',docx['visual_qa']['reason'])
 
     @requires_font
     def test_a_broken_converter_stops_the_export(self):

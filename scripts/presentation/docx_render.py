@@ -14,6 +14,7 @@ from pathlib import Path
 
 from scripts.errors import ArtifactValidationError
 from scripts.presentation.layout_audit import docx_geometry
+from scripts.presentation.page_images import rasterize_pages
 from scripts.presentation.pdf_format import ordered_coverage, reading_order_text
 from scripts.presentation.text_layout import normalized_text
 
@@ -143,6 +144,11 @@ def render_docx_pages(docx_path, converter, blocks, settings, environment, stage
                 name = stem + '-docx-' + page.name
                 (stage / name).write_bytes(page.read_bytes())
                 png_names.append(name)
+        else:
+            for name in rasterize_pages(produced, Path(work)):
+                target = stem + '-docx-' + name
+                (stage / target).write_bytes((Path(work) / name).read_bytes())
+                png_names.append(target)
     visual_qa = {'status': 'RENDERED',
                  'reason': 'The DOCX was converted and the rendered pages were machine-checked; '
                            'a person still has to inspect them',
@@ -152,5 +158,5 @@ def render_docx_pages(docx_path, converter, blocks, settings, environment, stage
                  'pngs': png_names}
     if not png_names:
         visual_qa['reason'] = ('The DOCX was converted and machine-checked, but no page images were '
-                                'produced because Poppler is unavailable')
+                                'produced')
     return {'visual_qa': visual_qa, 'audit': audit, 'pdf_name': pdf_name, 'png_names': png_names}
