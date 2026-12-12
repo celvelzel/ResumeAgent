@@ -340,7 +340,7 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 页面图像 | 导出增加页面 PNG 栅格化，PDF 与 DOCX 都能在导出中心逐页查看后再验收 |
 | 未覆盖 | 真实 Codex 路由与独立 `resume_reviewer` 执行仍未在远端 CI 中复现；维护者本人的逐页视觉验收仍需人工完成 |
 
-## 2026-12-12 · G21 Web 工作台进入 CI 与页面文案（`17904ba`）
+## 2026-12-12 · G21 Web 工作台进入 CI 与页面文案（`6e1b4e9`…`17904ba`）
 
 | 项目 | 实际结果 |
 | --- | --- |

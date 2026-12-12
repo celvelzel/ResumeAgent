@@ -25,7 +25,7 @@
 | G18 合并收尾与 worktree 退役 | P1 / S | G17 | 已完成 `256eb6d` | 合并提交、本地同步、worktree 与分支清理、进度记录 |
 | G19 自带 DOCX 转换器与页面验收闭环 | P1 / M | G12、G14 | 已完成 `cfae456` | `scripts/presentation/docx_convert.py`、`config.docxConverter` 接线、验收页数绑定、渲染测试 |
 | G20 本机 Web 工作台 | P1 / L | G19 | 已完成 `7f71c20` | `apps/web`、`apps/bridge`、`packages/contracts`、桥接测试、README 与产品上下文 |
-| G21 Web 工作台进入 CI 与页面文案 | P1 / M | G20 | 已完成 `17904ba` | CI Node job、桥接错误与能力原因中文化、8.3 短名路径解析、冒烟脚本与测试说明 |
+| G21 Web 工作台进入 CI 与页面文案 | P1 / M | G20 | 已完成 `6e1b4e9`…`17904ba` | CI Node job、桥接错误与能力原因中文化、8.3 短名路径解析、冒烟脚本与测试说明 |
 
 ## G00 · 固定真实入口与旧数据
 
