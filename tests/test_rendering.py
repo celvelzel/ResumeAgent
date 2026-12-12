@@ -33,6 +33,37 @@ def requires_font(test):
     return wrapper
 
 
+def access_rules_protected(path):
+    """True when a Windows directory's DACL is protected from its parent.
+
+    `tempfile.mkdtemp` asks for mode 0700, and Windows turns that into exactly
+    this flag: the directory keeps only the ACEs written to it and inherits
+    nothing. Reading the flag is the property the staging rule controls, and it
+    does not depend on a shell or on which ACEs the parent happens to carry.
+    """
+    import ctypes
+    SE_FILE_OBJECT = 1
+    DACL_SECURITY_INFORMATION = 4
+    SE_DACL_PROTECTED = 0x1000
+    advapi32 = ctypes.WinDLL('advapi32', use_last_error=True)
+    advapi32.GetNamedSecurityInfoW.argtypes = [
+        ctypes.c_wchar_p, ctypes.c_int, ctypes.c_uint32,
+        ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_void_p)]
+    advapi32.GetSecurityDescriptorControl.argtypes = [
+        ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint16), ctypes.POINTER(ctypes.c_uint32)]
+    descriptor = ctypes.c_void_p()
+    error = advapi32.GetNamedSecurityInfoW(
+        str(path), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
+        None, None, None, None, ctypes.byref(descriptor))
+    if error:
+        raise OSError(error, 'GetNamedSecurityInfoW failed for %s' % path)
+    control, revision = ctypes.c_uint16(), ctypes.c_uint32()
+    advapi32.GetSecurityDescriptorControl(
+        descriptor, ctypes.byref(control), ctypes.byref(revision))
+    return bool(control.value & SE_DACL_PROTECTED)
+
+
 class RenderingTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -80,12 +111,9 @@ class RenderingTests(unittest.TestCase):
             # with no inheritable ACEs correctly shows none, and a runner's TEMP
             # is exactly that. Ask Windows for the property the staging rule
             # actually controls — whether the DACL is protected from the parent.
-            query=subprocess.run(
-                ['powershell','-NoProfile','-Command',
-                 '(Get-Acl -LiteralPath "%s").AreAccessRulesProtected' % self.output],
-                capture_output=True)
-            self.assertEqual(query.returncode,0,query.stderr.decode('mbcs','replace'))
-            self.assertEqual(query.stdout.decode('mbcs','replace').strip().lower(),'false',
+            # Get-Acl is unavailable in the runner's session, so read the security
+            # descriptor directly instead of shelling out.
+            self.assertFalse(access_rules_protected(self.output),
                              'the export must not carry a protected DACL; a plain directory would inherit')
     @requires_font
     def test_many_claims_multipage_and_reorder(self):
