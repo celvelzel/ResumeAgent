@@ -325,3 +325,17 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 本地验证 | `python tests/validate.py` 通过；Python 全量 142 项通过；桥接 64 项通过；`build:bridge` 干净。真实导出 `export-mxk9wvbr-9c1412`：PDF `1 页 AUTOMATED_CHECKS_PASSED`、DOCX `1 页 STRUCTURE_VERIFIED + RENDERED`，转换审计覆盖/顺序/边界/重叠全部通过，最小字号 10.5pt 与模板一致 |
 | 页面验收 | 导出中心同时显示 PDF 与 DOCX 的"逐页检查"；两种页面图像（`page-1.png`、`resume-docx-page-1.png`）都可打开。PDF 与 DOCX 分别记录验收 1 页后卡片变为"可交付"，`deliveryReady = true`，待审警告按投影规则消失；未验收前 `?download=1` 返回 422 `export_not_ready`，验收后 `resume.pdf` 与 `resume.docx` 均返回 200，转换中间产物 `resume-docx.pdf` 仍不可作为交付文件下载 |
 | 未覆盖 | 转换器只承诺渲染本项目 DOCX 写出的构造；真实 Word 的复杂版式不在范围内，遇到即拒绝。维护者本人的逐页视觉验收仍由导出中心的人工操作给出，机器检查不能替代 |
+
+## 2026-12-12 · G20 本机 Web 工作台（`7f71c20`）
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 缺口 | Web 开发计划停留在设计阶段：用户只能在 Codex 桌面版或 CLI 里调用 `$resume-pipeline`，网页入口、Bridge、共享合同都不存在 |
+| Web 页面 | `apps/web/` 用 React 19 + TypeScript + Vite 构建单文件页面（`vite-plugin-singlefile`，产物 `apps/web/dist/index.html`）。六个页面：工作台、经历库、岗位定制、简历编辑器、审查中心、导出中心；另有 `?demo` 合成演示模式。实时快照、增量事件、断线重连、运行中条与审批面板都在 `live.ts` / `live-app.tsx` |
+| Bridge | `apps/bridge/` 只监听 `127.0.0.1`，同源提供页面、HTTP 接口与 WebSocket；以换行分隔的 JSON-RPC 驱动 Codex app-server 子进程（`codex/rpc.ts`、`codex/session.ts`），把页面动作映射到现有 Python 工具与 Skill 流程。写操作按 `operationId` 幂等；会话用进程级 cookie；跨站、越界路径和未授权审查分别返回稳定错误码 |
+| 共享合同 | `packages/contracts/` 定义任务、事件、请求与能力类型，Web 与 Bridge 共用一份，避免两侧结构漂移 |
+| 权限与交付 | 逐格式验收（PDF/DOCX 各自记录页数与文件哈希）、`delivery_ready` 门禁、未验收下载返回 422 `export_not_ready`、审查授权绑定版本与证据快照、refined experience 经 `persist_refinement` 才写入已审核目录 |
+| 真实运行时修掉的缺陷 | ① `resync` 后客户端用旧游标重订阅、被再次拒绝，形成每秒数千次请求的死循环：现在先采纳快照的 `seq` 再重订阅。② 所有格式都验收后，可交付导出仍带着渲染器的"待验收"警告：投影时丢弃。③ 登记来源时任务在任何轮次发出前就被标为运行中。④ 纯非拉丁标题会生成只剩数字的目录名：回退到意图名 |
+| 测试 | Bridge 套件 9 个文件（events、approvals、artifacts、canonical、paths、refinements、resume、session、store）共 64 项，跑真实 HTTP/WS 与临时工作区；`apps/web/smoke.py` 是 Playwright 冒烟脚本，覆盖桌面与窄屏导航、键盘搜索和主要按钮 |
+| 页面图像 | 导出增加页面 PNG 栅格化，PDF 与 DOCX 都能在导出中心逐页查看后再验收 |
+| 未覆盖 | 真实 Codex 路由与独立 `resume_reviewer` 执行仍未在远端 CI 中复现；维护者本人的逐页视觉验收仍需人工完成 |

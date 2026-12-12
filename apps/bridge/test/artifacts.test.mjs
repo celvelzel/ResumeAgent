@@ -96,7 +96,7 @@ test('a preview file opens for inspection but cannot be downloaded', async (t) =
   assert.equal(file.name, 'resume.pdf');
   await assert.rejects(service.artifact('sample-task', artifactId, { download: true }), (error) => {
     assert.equal(error.code, 'export_not_ready');
-    assert.match(error.message, /preview cannot be downloaded/);
+    assert.match(error.message, /预览不能作为交付文件下载/);
     return true;
   });
 });
@@ -106,7 +106,7 @@ test('a final export without acceptance is inspection only', async (t) => {
   const artifactId = 'exports/export-one/resume.pdf';
   await assert.rejects(service.artifact('sample-task', artifactId, { download: true }), (error) => {
     assert.equal(error.code, 'export_not_ready');
-    assert.match(error.message, /Accept this format/);
+    assert.match(error.message, /请先验收这个格式/);
     return true;
   });
 });

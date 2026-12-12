@@ -1,6 +1,6 @@
 # ResumeAgent Web 前后端开发计划
 
-状态：产品方向已确认，工程方案待实施。目标平台为 Windows 本机浏览器，面向使用 Codex 的求职者。架构基线为现有文件契约与 `main` 上的 `25f9c01`。本计划扩展现有工作区入口，既有规则仍由各自的项目文件维护。[产品上下文](../../PRODUCT.md) · [现有架构决策](DECISIONS.md) · [规则归属](../../README.md#规则归属)
+状态：首版已实现（`7f71c20`，收尾于 `2936b42`），运行在 `main` 上的本机 Web 工作台。目标平台为 Windows 本机浏览器，面向使用 Codex 的求职者。架构基线为现有文件契约与已落地的 `apps/web/`、`apps/bridge/`、`packages/contracts/`。本文保留为设计依据与验收清单，实际状态以 [进度记录](PROGRESS.md) 为准。[产品上下文](../../PRODUCT.md) · [现有架构决策](DECISIONS.md) · [规则归属](../../README.md#规则归属)
 
 ## 1. 产品目标与范围
 
@@ -42,7 +42,7 @@ Schemas / Templates / Local Workspace
 | Codex Runtime | 加载项目指令和 `$resume-pipeline`，主持多轮对话、意图识别、事实发现、正文生成和受授权的 Agent 编排。对话历史和上下文由 Codex 持有。 |
 | 现有业务层 | `schemas/` 定义产物合同。Python 持有规范内容哈希、阶段失效、跨文件校验、复用保存和渲染规则。工作区文件和运行 `manifest.json` 是业务状态依据。 |
 
-建议把 Web、Bridge 和共享传输类型分别放入 `apps/web/`、`apps/bridge/` 和 `packages/contracts/`。这是拟议目录。Web 合同描述任务、事件及产物引用，直接引用或从现有 JSON Schema 生成产物类型。现有 CLI、Skills、Schemas、模板和产物继续用原入口和格式。若需要新增一个受限工具入口或产物通知，在 Phase 3 明确其调用者和兼容合同。
+Web、Bridge 和共享传输类型分别位于 `apps/web/`、`apps/bridge/` 和 `packages/contracts/`。Web 合同描述任务、事件及产物引用，直接引用或从现有 JSON Schema 生成产物类型。现有 CLI、Skills、Schemas、模板和产物继续用原入口和格式。若需要新增一个受限工具入口或产物通知，在 Phase 3 明确其调用者和兼容合同。
 
 ## 3. Bridge Server 设计
 
@@ -55,7 +55,7 @@ Schemas / Templates / Local Workspace
 
 ### 3.2 HTTP 与 WebSocket 合同
 
-HTTP 处理查询及用户动作，WebSocket 推送任务事件。浏览器与桥接层的 WebSocket 是应用协议，Codex 子进程仍使用标准输入输出。以下接口为拟议合同，原型和真实适配器共用同一套输入输出结构。
+HTTP 处理查询及用户动作，WebSocket 推送任务事件。浏览器与桥接层的 WebSocket 是应用协议，Codex 子进程仍使用标准输入输出。以下接口为已实现的合同，原型和真实适配器共用同一套输入输出结构。
 
 | 接口 | 职责 |
 | --- | --- |

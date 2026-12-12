@@ -98,7 +98,7 @@ export class CodexRpcClient extends EventEmitter {
 
   /** Spawns the child and waits for `initialize` to answer. */
   async start(clientInfo: { name: string; title?: string; version: string }): Promise<JsonValue> {
-    if (this.child) throw new BridgeError('runtime_busy', 'The Codex runtime is already running.');
+    if (this.child) throw new BridgeError('runtime_busy', 'Codex 运行时已经在运行。');
     this.closed = false;
     this.buffer = '';
 
@@ -111,7 +111,7 @@ export class CodexRpcClient extends EventEmitter {
         windowsHide: true,
       });
     } catch (error) {
-      throw new BridgeError('runtime_unavailable', 'The Codex runtime could not be started.', true, {
+      throw new BridgeError('runtime_unavailable', '无法启动 Codex 运行时。', true, {
         reason: (error as Error).message.slice(0, 200),
       });
     }
@@ -121,7 +121,7 @@ export class CodexRpcClient extends EventEmitter {
     child.stdout.on('data', (chunk: string) => this.consume(chunk));
     child.stderr.setEncoding('utf8');
     child.stderr.on('data', (chunk: string) => this.consumeStderr(chunk));
-    child.on('error', (error) => this.failAll('The Codex runtime reported an error.', error.message));
+    child.on('error', (error) => this.failAll('Codex 运行时报告了错误。', error.message));
     child.on('exit', (code, signal) => this.onExit(code, signal));
 
     const result = await this.request('initialize', {
@@ -142,7 +142,7 @@ export class CodexRpcClient extends EventEmitter {
 
   async request(method: string, params?: JsonValue): Promise<JsonValue> {
     if (!this.child || this.closed) {
-      throw new BridgeError('runtime_unavailable', 'The Codex runtime is not running.', true);
+      throw new BridgeError('runtime_unavailable', 'Codex 运行时没有运行。', true);
     }
     const id = this.nextId++;
     const payload = params === undefined ? { id, method } : { id, method, params };
@@ -150,7 +150,7 @@ export class CodexRpcClient extends EventEmitter {
       const timer = setTimeout(() => {
         this.pending.delete(id);
         reject(
-          new BridgeError('runtime_unavailable', `The runtime did not answer "${method}" in time.`, true, {
+          new BridgeError('runtime_unavailable', `运行时没有在限定时间内回答 "${method}"。`, true, {
             method,
           }),
         );
@@ -174,7 +174,7 @@ export class CodexRpcClient extends EventEmitter {
     const child = this.child;
     if (!child) return;
     this.child = null;
-    this.failAll('The Codex runtime was stopped.');
+    this.failAll('Codex 运行时已停止。');
     try {
       child.stdin.end();
     } catch {
@@ -204,7 +204,7 @@ export class CodexRpcClient extends EventEmitter {
   private write(payload: unknown): void {
     const child = this.child;
     if (!child || child.stdin.destroyed) {
-      throw new BridgeError('runtime_unavailable', 'The Codex runtime is not accepting input.', true);
+      throw new BridgeError('runtime_unavailable', 'Codex 运行时已不再接收输入。', true);
     }
     child.stdin.write(JSON.stringify(payload) + '\n');
   }
@@ -273,7 +273,7 @@ export class CodexRpcClient extends EventEmitter {
       pending.reject(
         new BridgeError(
           'runtime_unavailable',
-          shortReason(message.error.message) ?? `The runtime rejected "${pending.method}".`,
+          shortReason(message.error.message) ?? `运行时拒绝了 "${pending.method}"。`,
           true,
           { method: pending.method },
         ),
@@ -287,7 +287,7 @@ export class CodexRpcClient extends EventEmitter {
     const handler = this.handler;
     if (!handler) {
       this.respond(request.id, {
-        error: { code: -32601, message: 'This request is not available in the local bridge.' },
+        error: { code: -32601, message: '本机 Bridge 不提供这个请求。' },
       });
       this.options.logger.warn('codex.unhandled_server_request', { method: request.method });
       return;
@@ -297,7 +297,7 @@ export class CodexRpcClient extends EventEmitter {
       this.respond(request.id, outcome);
     } catch (error) {
       this.respond(request.id, {
-        error: { code: -32603, message: 'The bridge could not answer this request.' },
+        error: { code: -32603, message: 'Bridge 无法回答这个请求。' },
       });
       this.options.logger.error('codex.server_request_failed', {
         method: request.method,
@@ -319,7 +319,7 @@ export class CodexRpcClient extends EventEmitter {
     const wasClosed = this.closed;
     this.child = null;
     this.closed = true;
-    this.failAll('The Codex runtime exited.');
+    this.failAll('Codex 运行时已退出。');
     this.emit('exit', { code, signal });
     this.options.logger.warn('codex.exited', { code, signal, expected: wasClosed });
   }

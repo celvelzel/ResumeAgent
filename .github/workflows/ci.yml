@@ -6,8 +6,9 @@ on:
   workflow_dispatch:
 
 # The support matrix and the branch protection are decided (D06). The baseline
-# job keeps the fast contract and regression checks green; the visual job
-# renders the shipped synthetic examples for real and checks the pages.
+# job keeps the fast contract and regression checks green; the node job builds
+# and tests the shipped web workspace; the visual job renders the shipped
+# synthetic examples for real and checks the pages.
 jobs:
   windows-baseline:
     name: Windows, Python ${{ matrix.python-version }}
@@ -56,6 +57,34 @@ jobs:
 
       - name: Executable synthetic regression
         run: python -m unittest discover -s tests -p "test_*.py" -v
+
+  # The web workspace is what a user actually opens. It is built from the
+  # committed lockfile, then the bridge suite runs against that build, so a
+  # change that breaks the shipped UI or the loopback contract fails here
+  # instead of on the maintainer's machine.
+  windows-node:
+    name: Windows, web workspace
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install from the committed lockfile
+        run: npm ci --no-audit --no-fund
+
+      # Contracts, bridge and the single-file UI. The web build typechecks with
+      # tsc before Vite bundles it, so a type error fails this step.
+      - name: Build contracts, bridge and web
+        run: npm run build
+
+      # The bridge suite builds itself in pretest; it drives the real HTTP and
+      # WebSocket surface against temporary workspaces.
+      - name: Bridge contract tests
+        run: npm test --prefix apps/bridge
 
   windows-visual:
     name: Windows, visual pipeline

@@ -4,7 +4,7 @@
 
 ## 流水线
 
-`.github/workflows/ci.yml` 有两个 job。基线 job 保证合同与回归，视觉 job 真的把文档渲染成页面并检查页面。
+`.github/workflows/ci.yml` 有三个 job。基线 job 保证 Python 合同与回归，Node job 构建并测试实际交付的 Web 工作台，视觉 job 真的把文档渲染成页面并检查页面。
 
 ### 基线 job：Windows, Python 3.11 / 3.12
 
@@ -19,6 +19,17 @@
 能力报告排在安装工具之后，报告描述的是这次运行真正使用的环境，而不是启动时的环境。
 
 字体步骤同时是能力报告和门槛：没有可用字体就无法验证渲染契约，工作流不能因为跳过测试而显示为通过。`tests/test_rendering.py` 在无字体环境下会显式跳过并说明原因，供没有字体的本地环境使用。
+
+### Web 工作台 job：Windows, web workspace
+
+| 步骤 | 命令 | 拦截什么 |
+| --- | --- | --- |
+| 安装 Node | `actions/setup-node`（Node 22，npm 缓存） | — |
+| 安装依赖 | `npm ci --no-audit --no-fund` | 锁文件与 `package.json` 不一致、workspace 依赖缺失 |
+| 全量构建 | `npm run build` | contracts、bridge 或 web 的类型错误；Vite 打包失败；页面产物不可生成 |
+| Bridge 合同测试 | `npm test --prefix apps/bridge` | HTTP/WS 合同、会话与来源校验、任务状态机、导出与验收规则回归 |
+
+构建使用仓库根目录的 `package-lock.json`（npm workspaces 锁，覆盖 `apps/bridge`、`apps/web`、`packages/contracts`），因此远端装到的版本与本地一致。Bridge 测试的 `pretest` 会先重新构建 bridge，测试跑在真实的 `dist` 上，而不是源码直读。
 
 ### 视觉 job：Windows, visual pipeline
 
@@ -44,15 +55,15 @@
 
 `windows-latest` 默认既没有 Poppler 也没有 LibreOffice，两者都由流水线补装且步骤 `continue-on-error`。LibreOffice 装不上时视觉 job 仍会成功，但通过的是降级契约：报告必须如实记录没有转换器，DOCX 保持未验证。
 
-### 试用工作流：Portability trial
+### 已退役的试用工作流：Portability trial
 
-`.github/workflows/portability-trial.yml` 在 `ubuntu-latest` 上跑同样的依赖、能力报告、静态合同与合成回归。它是试用，不是支持承诺：不在必过名单，不拦截合并，只在 PR 与手动触发时运行。维护者据此决定第二个平台是否进入支持矩阵（D13）。
-
-试用自己也有两条纪律：Python 版本在所有触发方式下都用同一个固定值（只有手动输入的版本会生效，PR 触发曾用掉运行器自带的解释器），以及运行器必须先装上覆盖中文字形的字体（否则渲染断言会跳过，试用就什么也没证明）。2026-12-01 的试用结果：Linux + Python 3.12，132 项中 131 项执行通过，1 项按平台跳过（8.3 短名只存在于 Windows 卷）。
+`.github/workflows/portability-trial.yml` 曾在 `ubuntu-latest` 上跑同样的依赖、能力报告、静态合同与合成回归，用于评估第二个平台（D13）。结论是不支持 Linux，工作流已删除，不再运行。
 
 ## 远端必过
 
 `main` 已启用分支保护（D06、D11）：必过检查是 `Windows, Python 3.11`、`Windows, Python 3.12` 与 `Windows, visual pipeline`，strict 要求分支先与 `main` 同步，必须开 PR，禁止强推与删除分支。管理员不受约束，批准数为 0，单人维护的仓库不会把自己锁死。
+
+Web 工作台 job 先以普通 job 上线并跑通远端构建，观测稳定后再考虑加入必过名单；修改分支保护需要走 REST API，见 G13、G16 的记录。
 
 视觉 job 先以普通 job 上线并跑通真实转换，观测到中英文样例都通过完整渲染契约后，才进入必过名单。
 
@@ -98,6 +109,9 @@
 .\.venv\Scripts\python.exe -m scripts.preflight --text "简历 Resume"
 .\.venv\Scripts\python.exe tests/validate.py
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
+npm ci
+npm run build
+npm test --prefix apps/bridge
 ```
 
 `tests/validate.py` 与 CI 使用同一条命令。静态检查不能证明模型判断正确、独立审查真的发生或视觉页面验收通过，这些仍需在真实 Codex 任务与实际渲染环境中确认。

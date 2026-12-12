@@ -2,7 +2,8 @@
  * Stable error helpers.
  *
  * Every response the UI sees uses this shape, so routing on `code` never breaks
- * when wording changes. Messages are short and user-facing.
+ * when wording changes. Messages are short and user-facing, and the page is
+ * Chinese, so they are written in Chinese; the `code` is the contract.
  */
 import type { ApiError, ErrorCode } from '@resumeagent/contracts';
 
@@ -64,7 +65,7 @@ export function statusFor(code: ErrorCode): number {
 }
 
 export function notFound(what: string): BridgeError {
-  return new BridgeError('not_found', `${what} was not found`, false);
+  return new BridgeError('not_found', `${what}不存在。`, false);
 }
 
 export function invalid(message: string, details?: Record<string, unknown>): BridgeError {

@@ -106,7 +106,7 @@ export class TaskService {
     for (const stage of STAGES) {
       const observed = run.stages[stage];
       if (observed.state === 'INVALIDATED' && stages[stage].state === 'COMPLETE') {
-        stages[stage] = { ...stages[stage], state: 'INVALIDATED', reason: 'A source or an earlier step changed.' };
+        stages[stage] = { ...stages[stage], state: 'INVALIDATED', reason: '来源或前一步骤发生了变化。' };
       } else if (stages[stage].state === 'PENDING' && observed.state === 'COMPLETE') {
         stages[stage] = { ...observed };
       }
@@ -161,7 +161,7 @@ export class TaskService {
   async sourceText(taskId: string, sourceId: string): Promise<SourceText> {
     const task = await this.require(taskId);
     const registered = task.sources.find((source) => source.sourceId === sourceId);
-    if (!registered) throw notFound('That source');
+    if (!registered) throw notFound('该来源');
     const source = await this.readSource(sourceId);
     const data = await readFile(source.absolute);
     const sha256 = createHash('sha256').update(data).digest('hex');
@@ -183,10 +183,10 @@ export class TaskService {
    * own output area so the candidate library is never modified.
    */
   async registerSource(body: RegisterSourceBody): Promise<{ sourceId: string; label: string; sha256: string }> {
-    if (!body.label?.trim()) throw invalid('A short label is required.');
+    if (!body.label?.trim()) throw invalid('请填写一个简短名称。');
     const kind = body.kind;
     if (kind !== 'job-description' && kind !== 'experience-note' && kind !== 'resume') {
-      throw invalid('That source kind is not supported.');
+      throw invalid('不支持这种来源类型。');
     }
 
     const sourcesRoot = resolve(this.deps.layout.outputs, '.sources');
@@ -197,16 +197,16 @@ export class TaskService {
     let label = body.label.trim().slice(0, 120);
 
     if (typeof body.path === 'string' && body.path.trim()) {
-      if (body.text) throw invalid('Provide either a path or pasted text, not both.');
+      if (body.text) throw invalid('路径和粘贴内容只能二选一。');
       const relative = body.path.trim();
       absolute = this.deps.layout.resolveSource(relative);
       // Sources stay read-only: no copy, no rewrite, only a hash for later checks.
     } else if (typeof body.text === 'string' && body.text.trim()) {
-      if (body.text.length > 400_000) throw invalid('That pasted text is too long.');
+      if (body.text.length > 400_000) throw invalid('粘贴的内容过长。');
       absolute = resolve(sourcesRoot, `${sourceId}.md`);
       await writeFile(absolute, body.text.replace(/\r\n/g, '\n'), { encoding: 'utf8', flag: 'wx' });
     } else {
-      throw invalid('Provide a workspace file or pasted text.');
+      throw invalid('请提供工作区文件或粘贴内容。');
     }
 
     const data = await readFile(absolute);
@@ -236,13 +236,13 @@ export class TaskService {
     sha256: string;
     pasted: boolean;
   }> {
-    if (!/^[0-9a-f-]{36}$/.test(sourceId)) throw notFound('That source');
+    if (!/^[0-9a-f-]{36}$/.test(sourceId)) throw notFound('该来源');
     const path = resolve(this.deps.layout.outputs, '.sources', `${sourceId}.json`);
     let raw: string;
     try {
       raw = await readFile(path, 'utf8');
     } catch {
-      throw notFound('That source');
+      throw notFound('该来源');
     }
     const record = JSON.parse(raw) as {
       sourceId: string;
@@ -266,9 +266,9 @@ export class TaskService {
 
   async create(body: CreateTaskBody): Promise<TaskSnapshot> {
     const title = body.title?.trim();
-    if (!title) throw invalid('Give the task a name.');
-    if (title.length > 80) throw invalid('That task name is too long.');
-    if (body.intent !== 'job' && body.intent !== 'refinement') throw invalid('Choose a task type.');
+    if (!title) throw invalid('请给任务起个名字。');
+    if (title.length > 80) throw invalid('任务名称过长。');
+    if (body.intent !== 'job' && body.intent !== 'refinement') throw invalid('请选择任务类型。');
 
     const slug = await this.uniqueSlug(slugify(title, body.intent));
     const now = new Date().toISOString();
@@ -321,7 +321,7 @@ export class TaskService {
 
     await this.deps.store.create(task);
     if (task.sources.length) await this.startRun(task);
-    this.deps.bus.publishStage(task.taskId, 'evidence', 'IN_PROGRESS', 'draft', 'Sources registered; the agent can start.');
+    this.deps.bus.publishStage(task.taskId, 'evidence', 'IN_PROGRESS', 'draft', '来源已登记，可以开始。');
     return this.project(await this.require(task.taskId));
   }
 
@@ -335,7 +335,7 @@ export class TaskService {
         return slug;
       }
     }
-    throw conflict('Could not find a free task name.');
+    throw conflict('找不到可用的任务名称。');
   }
 
   /** Starts a run with every registered source as an explicit input. */
@@ -365,7 +365,7 @@ export class TaskService {
       label = registered.label;
     }
     const source = await this.readSource(sourceId);
-    if (task.sourceIds.includes(sourceId)) throw conflict('That source is already part of this task.');
+    if (task.sourceIds.includes(sourceId)) throw conflict('这个来源已经属于当前任务。');
 
     await this.deps.store.update(task.slug, (stored) => {
       stored.sourceIds.push(sourceId!);
@@ -392,7 +392,7 @@ export class TaskService {
     } else {
       await this.startRun(updated);
     }
-    this.deps.bus.publishStage(taskId, 'evidence', 'IN_PROGRESS', updated.status, 'A source was added.');
+    this.deps.bus.publishStage(taskId, 'evidence', 'IN_PROGRESS', updated.status, '已添加一个来源。');
     return this.snapshot(taskId);
   }
 
@@ -410,7 +410,7 @@ export class TaskService {
         stored.status = 'recoverable';
         stored.waiting = {
           kind: 'recovery',
-          message: 'The run record could not be created. Check the sources and try again.',
+          message: '无法创建运行记录。请检查来源后重试。',
           approvalId: null,
         };
       });
@@ -451,7 +451,7 @@ export class TaskService {
    */
   async start(taskId: string): Promise<{ accepted: true; messageId: string; turnId: string }> {
     const task = await this.require(taskId);
-    if (!task.sources.length) throw invalid('Register a source before starting.');
+    if (!task.sources.length) throw invalid('开始前请先登记来源。');
     // A retried start (refresh, double click) returns the first accepted turn
     // instead of failing on its own side effect. `sendMessage` records the
     // operation under this id, so a completed entry is the same request.
@@ -461,7 +461,7 @@ export class TaskService {
       return started.result as { accepted: true; messageId: string; turnId: string };
     }
     if (task.runtime.threadId || task.messages.some((message) => message.role === 'user')) {
-      throw conflict('This task has already started. Continue the conversation instead.');
+      throw conflict('这个任务已经开始，请直接在对话里继续。');
     }
     const paths = this.deps.layout.task(task.slug);
     await mkdir(paths.meta, { recursive: true });
@@ -479,7 +479,7 @@ export class TaskService {
       '## Sources (read-only)',
       '',
       ...task.sources.map((source) => `- ${source.kind}: ${source.path}`),
-      ...(jd ? ['', 'The job description above is the only JD for this task.'] : []),
+      ...(jd ? ['', '上面的职位描述是这个任务唯一的 JD。'] : []),
       '',
       '## Rules',
       '',
@@ -511,8 +511,8 @@ export class TaskService {
   async sendMessage(taskId: string, body: SendMessageBody): Promise<{ accepted: true; messageId: string; turnId: string }> {
     const task = await this.require(taskId);
     const text = body.text?.trim();
-    if (!text) throw invalid('Write a message first.');
-    if (text.length > MAX_MESSAGE) throw invalid('That message is too long.');
+    if (!text) throw invalid('请先输入内容。');
+    if (text.length > MAX_MESSAGE) throw invalid('消息过长。');
 
     const replayed = this.deps.store.replay(task, body.operationId, body);
     if (replayed) return replayed.result as { accepted: true; messageId: string; turnId: string };
@@ -523,14 +523,14 @@ export class TaskService {
     if (!gate || gate.conversation.status !== 'AVAILABLE') {
       throw new BridgeError(
         'capability_unavailable',
-        gate?.blockedActions[0]?.reason ?? 'The agent runtime is not ready.',
+        gate?.blockedActions[0]?.reason ?? '代理运行时尚未就绪。',
         true,
       );
     }
 
     const runtime = this.deps.runtime();
     if (!runtime.client || !runtime.session) {
-      throw new BridgeError('runtime_unavailable', 'The agent runtime is not running.', true);
+      throw new BridgeError('runtime_unavailable', '代理运行时没有运行。', true);
     }
 
     let current = task;
@@ -548,7 +548,7 @@ export class TaskService {
         messageId: noticeId,
         taskId,
         role: 'system',
-        text: 'The agent session was restarted, so this conversation begins a new thread. Earlier messages stay visible but are no longer in the agent’s working context.',
+        text: '代理会话已重启，本次对话开启了新的会话。更早的消息仍然可见，但不再属于代理的当前上下文。',
         createdAt: new Date().toISOString(),
         turnId: null,
         streaming: false,
@@ -618,14 +618,14 @@ export class TaskService {
   async interrupt(taskId: string): Promise<{ interrupted: true }> {
     const task = await this.require(taskId);
     const runtime = this.deps.runtime();
-    if (!runtime.session) throw new BridgeError('runtime_unavailable', 'The agent runtime is not running.', true);
+    if (!runtime.session) throw new BridgeError('runtime_unavailable', '代理运行时没有运行。', true);
     try {
       await runtime.session.interrupt(task);
     } catch (error) {
       throw new BridgeError('conflict', (error as Error).message.slice(0, 200));
     }
     await this.deps.store.update(task.slug, (stored) => {
-      stored.waiting = { kind: 'recovery', message: 'Interrupt requested; waiting for the runtime to stop.', approvalId: null };
+      stored.waiting = { kind: 'recovery', message: '已请求中断，正在等待运行时停止。', approvalId: null };
     });
     this.deps.bus.publish(taskId, { type: 'turn.updated', turnId: task.runtime.turnId ?? '', state: 'interrupted', message: null });
     return { interrupted: true };
@@ -636,7 +636,7 @@ export class TaskService {
     const task = await this.require(taskId);
     const runtime = this.deps.runtime();
     if (!runtime.client || !runtime.session) {
-      throw new BridgeError('runtime_unavailable', 'The agent runtime is not running.', true);
+      throw new BridgeError('runtime_unavailable', '代理运行时没有运行。', true);
     }
     if (task.runtime.threadId) {
       // A stored thread the runtime no longer has is replaced, not treated as
@@ -657,7 +657,7 @@ export class TaskService {
       await this.deps.store.update(task.slug, (stored) => {
         stored.runtime.turnId = null;
         stored.runtime.unsettledTurnId = null;
-        stored.runtime.lastError = settled.state === 'failed' ? settled.message ?? 'The turn failed.' : null;
+        stored.runtime.lastError = settled.state === 'failed' ? settled.message ?? '这一轮失败了。' : null;
         if (stored.status !== 'running' && stored.status !== 'recoverable') return;
         if (settled.state === 'completed') {
           stored.status = 'draft';
@@ -666,7 +666,7 @@ export class TaskService {
           stored.status = 'recoverable';
           stored.waiting = {
             kind: 'recovery',
-            message: settled.message ?? 'The turn ended without completing.',
+            message: settled.message ?? '这一轮没有完成就结束了。',
             approvalId: null,
           };
         }
@@ -689,7 +689,7 @@ export class TaskService {
         if (stored.status === 'recoverable') {
           stored.waiting = {
             kind: 'recovery',
-            message: 'A turn was accepted but its result was not confirmed. Review the latest messages before retrying.',
+            message: '这一轮已被接受，但结果没有确认。重试前请先查看最新消息。',
             approvalId: null,
           };
         }
@@ -728,15 +728,15 @@ export class TaskService {
   ): Promise<{ resolved: true }> {
     const task = await this.require(taskId);
     const runtime = this.deps.runtime();
-    if (!runtime.session) throw new BridgeError('runtime_unavailable', 'The agent runtime is not running.', true);
+    if (!runtime.session) throw new BridgeError('runtime_unavailable', '代理运行时没有运行。', true);
     if (decision !== 'accept' && decision !== 'decline' && decision !== 'cancel') {
-      throw invalid('Choose accept, decline or cancel.');
+      throw invalid('请选择接受、拒绝或取消。');
     }
     try {
       await runtime.session.decideApproval(task, approvalId, decision, answers);
     } catch (error) {
       const code = (error as Error & { code?: string }).code;
-      if (code === 'approval_unknown') throw new BridgeError('approval_unknown', 'That request is no longer active.');
+      if (code === 'approval_unknown') throw new BridgeError('approval_unknown', '这个请求已经失效。');
       throw new BridgeError('conflict', (error as Error).message.slice(0, 200));
     }
     return { resolved: true };
@@ -802,7 +802,7 @@ export class TaskService {
   }> {
     const task = await this.require(taskId);
     const loaded = await this.loadDraft(task);
-    if (!loaded) throw notFound('The current draft');
+    if (!loaded) throw notFound('当前草稿');
     return loaded.summary;
   }
 
@@ -813,7 +813,7 @@ export class TaskService {
   async outline(taskId: string): Promise<DraftOutline> {
     const task = await this.require(taskId);
     const loaded = await this.loadDraft(task);
-    if (!loaded) throw notFound('The current draft');
+    if (!loaded) throw notFound('当前草稿');
     const claims = new Map(loaded.summary.claims.map((claim) => [claim.id, claim.text]));
     const rawClaims = Array.isArray(loaded.raw['claims'])
       ? (loaded.raw['claims'] as { id?: string; evidence_ids?: unknown }[])
@@ -987,14 +987,14 @@ export class TaskService {
     if (replayed) return replayed.result as { version: number; valid: boolean; errors: string[]; reviewInvalidated: true };
 
     const current = await this.loadDraft(task);
-    if (!current) throw notFound('The current draft');
+    if (!current) throw notFound('当前草稿');
     if (body.baseVersion !== current.summary.version) {
-      throw new BridgeError('stale_version', 'This draft changed since you opened it. Reload before saving.', false, {
+      throw new BridgeError('stale_version', '你打开之后草稿已变化，请刷新后再保存。', false, {
         currentVersion: current.summary.version,
         baseVersion: body.baseVersion,
       });
     }
-    if (!Array.isArray(body.claims) || !body.claims.length) throw invalid('The draft needs at least one claim.');
+    if (!Array.isArray(body.claims) || !body.claims.length) throw invalid('草稿至少需要一条内容。');
     // The page only sends { id, text }. Every other claim field — evidence ids,
     // metric, claim type — belongs to the draft and must survive an edit, so
     // each submitted claim is merged onto its existing entry instead of
@@ -1008,17 +1008,17 @@ export class TaskService {
     const claims = body.claims.map((claim) => {
       const id = String(claim.id ?? '').trim();
       const text = String(claim.text ?? '').trim();
-      if (!id) throw invalid('Every claim needs an id.');
-      if (ids.has(id)) throw invalid('Claim ids must be unique.');
-      if (!text) throw invalid('A claim cannot be empty.');
+      if (!id) throw invalid('每条内容都需要标识。');
+      if (ids.has(id)) throw invalid('内容标识不能重复。');
+      if (!text) throw invalid('内容不能为空。');
       ids.add(id);
       const original = existingClaims.get(id);
-      if (!original) throw invalid('A claim was added that the draft does not contain. Add new material through the agent.');
+      if (!original) throw invalid('新增的内容不在草稿里。新材料请通过代理补充。');
       return { ...original, id, text };
     });
 
     const runDir = await this.deps.runs.newestRun(this.deps.layout.task(task.slug).runs);
-    if (!runDir) throw notFound('The run folder');
+    if (!runDir) throw notFound('运行目录');
     const nextVersion = current.summary.version + 1;
     const draftId = `${current.summary.draftId}-u${nextVersion}`;
     const next = {
@@ -1031,7 +1031,7 @@ export class TaskService {
     (next as Record<string, unknown>)['content_sha256'] = canonicalHash(next);
 
     const target = resolve(runDir, `draft-v${nextVersion}.json`);
-    if (!isInside(runDir, target)) throw new BridgeError('forbidden_path', 'That draft path is invalid.');
+    if (!isInside(runDir, target)) throw new BridgeError('forbidden_path', '草稿路径无效。');
     await writeFile(target, JSON.stringify(next, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });
 
     const validation = await this.validateDraft(task, target);
@@ -1052,14 +1052,14 @@ export class TaskService {
         ...stored.review,
         status: stored.review.status === 'none' ? 'none' : 'invalidated',
         stale: stored.review.status !== 'none',
-        reason: 'The draft changed; a new review is required.',
+        reason: '草稿已修改，需要重新审查。',
         authorization: stored.review.authorization
           ? { ...stored.review.authorization, revokedAt: new Date().toISOString() }
           : null,
       };
       stored.waiting = {
         kind: 'review_authorization',
-        message: 'This version needs a new independent review before it can be exported.',
+        message: '这个版本需要重新完成独立审查后才能导出。',
         approvalId: null,
       };
       this.deps.store.recordOperation(stored, body.operationId, body, 'completed', {
@@ -1069,16 +1069,16 @@ export class TaskService {
         reviewInvalidated: true,
       });
     });
-    this.deps.bus.publishStage(taskId, 'review', 'INVALIDATED', 'needs_revalidation', 'The draft changed.');
+    this.deps.bus.publishStage(taskId, 'review', 'INVALIDATED', 'needs_revalidation', '草稿已修改。');
     return { version: nextVersion, valid: validation.valid, errors: validation.errors, reviewInvalidated: true };
   }
 
   private async validateDraft(task: StoredTask, draftPath: string): Promise<{ valid: boolean; errors: string[] }> {
     const runDir = await this.deps.runs.newestRun(this.deps.layout.task(task.slug).runs);
-    if (!runDir) return { valid: false, errors: ['No run folder.'] };
+    if (!runDir) return { valid: false, errors: ['没有运行目录。'] };
     const projection = await this.deps.runs.project(this.deps.layout.task(task.slug).runs);
     const catalog = projection.artifacts.catalog ? resolve(runDir, projection.artifacts.catalog) : null;
-    if (!catalog) return { valid: false, errors: ['The evidence catalog is missing.'] };
+    if (!catalog) return { valid: false, errors: ['缺少证据目录。'] };
     const args = ['job', '--draft', draftPath, '--catalog', catalog];
     const map = projection.artifacts.evidenceMap ? resolve(runDir, projection.artifacts.evidenceMap) : null;
     if (map) args.push('--map', map);
@@ -1104,27 +1104,27 @@ export class TaskService {
   async requestReview(taskId: string, body: RequestReviewBody): Promise<{ accepted: true; approvalId: string }> {
     const task = await this.require(taskId);
     if (!body.authorized) {
-      throw new BridgeError('review_not_authorized', 'Independent review requires your explicit authorization.');
+      throw new BridgeError('review_not_authorized', '独立审查需要你的明确授权。');
     }
     const current = await this.loadDraft(task);
-    if (!current) throw notFound('The current draft');
+    if (!current) throw notFound('当前草稿');
     if (body.version !== current.summary.version || body.draftId !== current.summary.draftId) {
-      throw new BridgeError('stale_version', 'That version is no longer current.');
+      throw new BridgeError('stale_version', '这个版本已不是当前版本。');
     }
     if (body.contentSha256 !== current.summary.contentSha256) {
-      throw new BridgeError('review_binding_invalid', 'The draft content changed since you opened it.');
+      throw new BridgeError('review_binding_invalid', '你打开之后草稿内容已发生变化。');
     }
     const gate = this.deps.capabilities.last;
     if (!gate || gate.independentReview.status !== 'AVAILABLE') {
       throw new BridgeError(
         'capability_unavailable',
         gate?.blockedActions.find((item) => item.action === 'review.request')?.reason ??
-          'Independent review is not available.',
+          '当前无法使用独立审查。',
       );
     }
     const runtime = this.deps.runtime();
     if (!runtime.client || !runtime.session) {
-      throw new BridgeError('runtime_unavailable', 'The agent runtime is not running.', true);
+      throw new BridgeError('runtime_unavailable', '代理运行时没有运行。', true);
     }
 
     const authorization = {
@@ -1142,18 +1142,18 @@ export class TaskService {
         authorization,
         verdict: 'PENDING',
         stale: false,
-        reason: 'Review dispatched; waiting for the reviewer.',
+        reason: '审查已派发，正在等待审查结果。',
         findings: [],
       };
       stored.status = 'waiting_user';
       stored.waiting = {
         kind: 'review_authorization',
-        message: 'The independent reviewer is working on this version.',
+        message: '独立审查正在处理这个版本。',
         approvalId: null,
       };
       stored.stage = 'review';
     });
-    this.deps.bus.publishStage(taskId, 'review', 'IN_PROGRESS', 'waiting_user', 'Independent review started.');
+    this.deps.bus.publishStage(taskId, 'review', 'IN_PROGRESS', 'waiting_user', '独立审查已开始。');
 
     const approvalId = randomUUID();
     void this.dispatchReview(task, current, approvalId);
@@ -1173,7 +1173,7 @@ export class TaskService {
     const catalog = projection.artifacts.catalog ? resolve(runDir, projection.artifacts.catalog) : null;
     const map = projection.artifacts.evidenceMap ? resolve(runDir, projection.artifacts.evidenceMap) : null;
     if (!catalog) {
-      await this.failReview(task, 'The evidence catalog is missing, so a review cannot be bound.');
+      await this.failReview(task, '缺少证据目录，无法绑定审查。');
       return;
     }
 
@@ -1256,7 +1256,7 @@ export class TaskService {
     instructions: string,
   ): Promise<{ threadId: string; turnId: string }> {
     const runtime = this.deps.runtime();
-    if (!runtime.client) throw new Error('The agent runtime is not running.');
+    if (!runtime.client) throw new Error('代理运行时没有运行。');
     const thread = (await runtime.client.request('thread/start', {
       model: this.deps.config.model,
       cwd: this.deps.config.repoRoot,
@@ -1270,7 +1270,7 @@ export class TaskService {
         'You are a careful resume fact-checker. You never invent facts, you never write files, and you answer with one JSON object and nothing else.',
     })) as { thread?: { id?: string } };
     const threadId = thread?.thread?.id;
-    if (!threadId) throw new Error('The reviewer thread was not created.');
+    if (!threadId) throw new Error('没有创建审查会话。');
     const started = (await runtime.client.request('turn/start', {
       threadId,
       model: this.deps.config.model,
@@ -1281,7 +1281,7 @@ export class TaskService {
       input: [{ type: 'text', text: instructions, text_elements: [] }],
     })) as { turn?: { id?: string } };
     const turnId = started?.turn?.id;
-    if (!turnId) throw new Error('The reviewer turn was not created.');
+    if (!turnId) throw new Error('没有创建审查轮次。');
     return { threadId, turnId };
   }
 
@@ -1339,13 +1339,13 @@ export class TaskService {
         }
         await this.failReview(
           task,
-          reason ? `The reviewer stopped: ${reason.slice(0, 160)}` : 'The reviewer did not complete the review.',
+          reason ? `The reviewer stopped: ${reason.slice(0, 160)}` : '审查没有完成。',
         );
         return;
       }
       const text = lastAgentMessage(turn.items ?? []);
       if (!text) {
-        await this.failReview(task, 'The reviewer finished without returning a report.');
+        await this.failReview(task, '审查结束了，但没有返回报告。');
         return;
       }
       let report: Record<string, unknown> | null = null;
@@ -1355,7 +1355,7 @@ export class TaskService {
         report = null;
       }
       if (!report || typeof report !== 'object' || Array.isArray(report)) {
-        await this.failReview(task, 'The reviewer returned no valid JSON report.');
+        await this.failReview(task, '审查没有返回有效的 JSON 报告。');
         return;
       }
       await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
@@ -1363,7 +1363,7 @@ export class TaskService {
       return;
     }
     const task = await this.deps.store.loadByTaskId(slug);
-    if (task) await this.failReview(task, 'The reviewer did not produce a report in time.');
+    if (task) await this.failReview(task, '审查没有在限定时间内产出报告。');
   }
 
   private async acceptReview(
@@ -1394,7 +1394,7 @@ export class TaskService {
     if (value.valid !== true || value.binding_valid !== true) {
       await this.failReview(
         task,
-        'The reviewer report did not bind to this draft: ' + (value.errors?.[0] ?? 'unknown reason'),
+        '审查报告与当前草稿不匹配：' + (value.errors?.[0] ?? 'unknown reason'),
       );
       return;
     }
@@ -1424,7 +1424,7 @@ export class TaskService {
         contentSha256: draft.summary.contentSha256,
         stale: false,
         findings,
-        reason: verdict === 'PASS' ? null : 'The reviewer reported findings that must be resolved.',
+        reason: verdict === 'PASS' ? null : '审查发现了必须先解决的问题。',
       };
       stored.stage = verdict === 'PASS' ? 'presentation' : 'review';
       stored.status = verdict === 'PASS' ? 'completed' : 'needs_revalidation';
@@ -1433,7 +1433,7 @@ export class TaskService {
           ? null
           : {
               kind: 'review_authorization',
-              message: 'Resolve the review findings, then save a new version and review again.',
+              message: '请先解决审查发现的问题，保存新版本后重新审查。',
               approvalId: null,
             };
       stored.nextActions = verdict === 'PASS' ? ['render-export'] : ['edit-draft'];
@@ -1449,7 +1449,7 @@ export class TaskService {
       'review',
       verdict === 'PASS' ? 'COMPLETE' : 'FAILED',
       verdict === 'PASS' ? 'completed' : 'needs_revalidation',
-      verdict === 'PASS' ? null : 'The reviewer reported findings.',
+      verdict === 'PASS' ? null : '审查发现了问题。',
     );
     void approvalId;
   }
@@ -1473,9 +1473,9 @@ export class TaskService {
   async reviewReport(taskId: string): Promise<unknown> {
     const task = await this.require(taskId);
     const runDir = await this.deps.runs.newestRun(this.deps.layout.task(task.slug).runs);
-    if (!runDir) throw notFound('The review report');
+    if (!runDir) throw notFound('审查报告');
     const projection = await this.deps.runs.project(this.deps.layout.task(task.slug).runs);
-    if (!projection.artifacts.review) throw notFound('The review report');
+    if (!projection.artifacts.review) throw notFound('审查报告');
     return this.deps.runs.read(runDir, projection.artifacts.review);
   }
 
@@ -1492,15 +1492,15 @@ export class TaskService {
     if (replayed) return replayed.result as ExportRecord;
 
     const current = await this.loadDraft(task);
-    if (!current) throw notFound('The current draft');
+    if (!current) throw notFound('当前草稿');
     if (body.version !== current.summary.version) {
-      throw new BridgeError('stale_version', 'That version is not the current draft.');
+      throw new BridgeError('stale_version', '这个版本不是当前草稿。');
     }
     const runDir = await this.deps.runs.newestRun(this.deps.layout.task(task.slug).runs);
-    if (!runDir) throw notFound('The run folder');
+    if (!runDir) throw notFound('运行目录');
     const projection = await this.deps.runs.project(this.deps.layout.task(task.slug).runs);
     const catalog = projection.artifacts.catalog ? resolve(runDir, projection.artifacts.catalog) : null;
-    if (!catalog) throw new BridgeError('export_not_ready', 'The evidence catalog is missing.');
+    if (!catalog) throw new BridgeError('export_not_ready', '缺少证据目录。');
 
     const reviewPass =
       task.review.verdict === 'PASS' &&
@@ -1511,7 +1511,7 @@ export class TaskService {
 
     const capabilities = this.deps.capabilities.last;
     if (capabilities?.pdfRender.status !== 'AVAILABLE') {
-      throw new BridgeError('capability_unavailable', 'PDF rendering is not available on this machine.');
+      throw new BridgeError('capability_unavailable', '本机没有可用的 PDF 渲染环境。');
     }
 
     const exportId = `export-${Date.now().toString(36)}-${randomUUID().slice(0, 6)}`;
@@ -1536,7 +1536,7 @@ export class TaskService {
       formats?: { pdf?: string; docx?: string };
     }>('render_resume.py', args, { timeoutMs: 300_000 });
     if (!result.value?.ok) {
-      throw new BridgeError('export_not_ready', result.reason ?? 'The renderer refused this draft.', false, {
+      throw new BridgeError('export_not_ready', result.reason ?? '渲染器拒绝了这个草稿。', false, {
         detail: summarizeRender(result.value),
       });
     }
@@ -1599,7 +1599,7 @@ export class TaskService {
       stored.status = 'waiting_user';
       stored.waiting = {
         kind: 'export_acceptance',
-        message: 'Open each page and confirm the layout before this format can be downloaded.',
+        message: '请逐页打开并确认版式后，才能下载这个格式。',
         approvalId: null,
       };
       stored.nextActions = ['accept-export'];
@@ -1650,25 +1650,25 @@ export class TaskService {
     body: { format: 'pdf' | 'docx'; checkedPages: number; fileSha256: string; confirmed: boolean; operationId: string },
   ): Promise<ExportRecord> {
     const task = await this.require(taskId);
-    if (!body.confirmed) throw invalid('Confirm that you checked every page.');
+    if (!body.confirmed) throw invalid('请确认你已经检查了每一页。');
     const record = task.exports.find((item) => item.exportId === exportId);
-    if (!record) throw notFound('That export');
+    if (!record) throw notFound('该导出');
     const file = record.files[body.format];
-    if (!file) throw new BridgeError('export_not_ready', 'That format was not rendered.');
+    if (!file) throw new BridgeError('export_not_ready', '这个格式还没有渲染。');
     // The renderer reports STRUCTURE_VERIFIED for a DOCX whose pages were never
     // rendered; UNVERIFIED lives on the format's visual QA, so the structural
     // status alone would let an uncheckable DOCX through to the page-count gate.
     if (body.format === 'docx' && file.visualQa === 'UNVERIFIED') {
-      throw new BridgeError('export_not_ready', 'DOCX pages could not be rendered, so they cannot be accepted.');
+      throw new BridgeError('export_not_ready', 'DOCX 页面无法渲染，因此不能验收。');
     }
     if (body.fileSha256 !== file.sha256) {
-      throw new BridgeError('review_binding_invalid', 'The file changed since it was rendered. Render again.');
+      throw new BridgeError('review_binding_invalid', '文件在渲染之后发生了变化，请重新渲染。');
     }
     if (body.checkedPages !== file.pages || file.pages < 1) {
-      throw invalid('Every rendered page must be checked.', { expectedPages: file.pages });
+      throw invalid('必须检查每一页渲染结果。', { expectedPages: file.pages });
     }
     if (record.preview) {
-      throw new BridgeError('export_not_ready', 'A preview cannot be accepted for delivery.');
+      throw new BridgeError('export_not_ready', '预览不能作为交付文件验收。');
     }
 
     const updated: ExportRecord = {
@@ -1722,7 +1722,7 @@ export class TaskService {
     const paths = this.deps.layout.task(task.slug);
     const path = this.deps.layout.resolveArtifact(paths, artifactId);
     const info = await stat(path);
-    if (!info.isFile()) throw notFound('That artifact');
+    if (!info.isFile()) throw notFound('该产物');
     if (options.download) this.assertDeliverable(task, artifactId);
     return { path, name: basename(path), contentType: contentTypeOf(path), size: info.size };
   }
@@ -1731,16 +1731,16 @@ export class TaskService {
   private assertDeliverable(task: StoredTask, artifactId: string): void {
     const parts = artifactId.split('/');
     if (parts[0] !== 'exports' || parts.length !== 3) {
-      throw new BridgeError('export_not_ready', 'Only an accepted export can be downloaded.');
+      throw new BridgeError('export_not_ready', '只有通过验收的导出才能下载。');
     }
     const [, exportId, name] = parts as [string, string, string];
     const record = task.exports.find((item) => item.exportId === exportId);
-    if (!record) throw notFound('That export');
+    if (!record) throw notFound('该导出');
     const format = (['pdf', 'docx'] as const).find((key) => record.files[key]?.name === name);
-    if (!format) throw new BridgeError('export_not_ready', 'Only an accepted export file can be downloaded.');
-    if (record.preview) throw new BridgeError('export_not_ready', 'A preview cannot be downloaded for delivery.');
+    if (!format) throw new BridgeError('export_not_ready', '只有通过验收的导出文件才能下载。');
+    if (record.preview) throw new BridgeError('export_not_ready', '预览不能作为交付文件下载。');
     if (!record.acceptance[format]) {
-      throw new BridgeError('export_not_ready', 'Accept this format before downloading it.');
+      throw new BridgeError('export_not_ready', '请先验收这个格式再下载。');
     }
   }
 
@@ -1748,7 +1748,7 @@ export class TaskService {
   async exportFiles(taskId: string, exportId: string): Promise<{ name: string; kind: string }[]> {
     const task = await this.require(taskId);
     const record = task.exports.find((item) => item.exportId === exportId);
-    if (!record) throw notFound('That export');
+    if (!record) throw notFound('该导出');
     const dir = resolve(this.deps.layout.task(task.slug).root, 'exports', exportId);
     const names = await readdir(dir);
     return names
@@ -1763,7 +1763,7 @@ export class TaskService {
 
   private async require(taskId: string): Promise<StoredTask> {
     const task = await this.deps.store.loadByTaskId(taskId);
-    if (!task) throw notFound('That task');
+    if (!task) throw notFound('该任务');
     return task;
   }
 }

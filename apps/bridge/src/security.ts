@@ -42,7 +42,7 @@ export class Security {
 
   requireSession(headers: IncomingHttpHeaders): void {
     if (!this.hasSession(headers)) {
-      throw new BridgeError('unauthorized', 'Open the ResumeAgent page in this browser to continue.');
+      throw new BridgeError('unauthorized', '请在这个浏览器中打开 ResumeAgent 页面后继续。');
     }
   }
 
@@ -55,13 +55,13 @@ export class Security {
     const origin = headerValue(headers.origin);
     if (origin) {
       if (!this.origins.includes(origin)) {
-        throw new BridgeError('forbidden_origin', 'This request came from another site.');
+        throw new BridgeError('forbidden_origin', '这个请求来自其他站点。');
       }
       return;
     }
     const site = headerValue(headers['sec-fetch-site']);
     if (site === 'same-origin' || site === 'none') return;
-    throw new BridgeError('forbidden_origin', 'This request could not be verified as same-origin.');
+    throw new BridgeError('forbidden_origin', '无法确认这个请求来自本站页面。');
   }
 }
 

@@ -103,7 +103,7 @@ export class RefinementLibrary {
     if (!authorized) {
       throw new BridgeError(
         'persist_not_authorized',
-        'Saving a reusable experience needs your explicit authorization for this task.',
+        '保存可复用经历需要你为本次任务明确授权。',
       );
     }
     const folder = await this.folder(slug);
@@ -116,7 +116,7 @@ export class RefinementLibrary {
     if (validation.valid !== true || validation.binding_valid === false) {
       throw new BridgeError(
         'persist_blocked',
-        'This refinement is not ready to be reused: ' + (validation.errors?.[0] ?? 'validation failed.'),
+        '这段经历还不能复用：' + (validation.errors?.[0] ?? 'validation failed.'),
       );
     }
 
@@ -132,7 +132,7 @@ export class RefinementLibrary {
       120_000,
     );
     if (value.persisted !== true) {
-      throw new BridgeError('persist_blocked', value.error ?? 'The reusable asset could not be saved.');
+      throw new BridgeError('persist_blocked', value.error ?? '无法保存可复用经历。');
     }
 
     this.logger.info('refinement.persisted', {
@@ -193,20 +193,20 @@ export class RefinementLibrary {
       return value;
     } catch (error) {
       this.logger.warn('refinement.validate_failed', { slug, reason: (error as Error).message.slice(0, 120) });
-      return { valid: false, binding_valid: false, errors: ['The working refinement could not be checked.'] };
+      return { valid: false, binding_valid: false, errors: ['无法检查工作区里的经历整理结果。'] };
     }
   }
 
   /** Resolves one working folder, refusing anything outside the refinements root. */
   private async folder(slug: string): Promise<string> {
-    if (!SLUG.test(slug)) throw notFound('That refinement');
+    if (!SLUG.test(slug)) throw notFound('该经历');
     const target = resolve(this.layout.refinements, slug);
-    if (!isInside(this.layout.refinements, target)) throw notFound('That refinement');
+    if (!isInside(this.layout.refinements, target)) throw notFound('该经历');
     try {
       const info = await stat(target);
-      if (!info.isDirectory()) throw notFound('That refinement');
+      if (!info.isDirectory()) throw notFound('该经历');
     } catch {
-      throw notFound('That refinement');
+      throw notFound('该经历');
     }
     return resolveExisting(target, [this.layout.refinements], 'refinement');
   }
@@ -218,7 +218,7 @@ export class RefinementLibrary {
     } catch {
       /* fall through */
     }
-    throw notFound('That refinement file');
+    throw notFound('该经历文件');
   }
 
   private async readJson<T>(path: string): Promise<T> {

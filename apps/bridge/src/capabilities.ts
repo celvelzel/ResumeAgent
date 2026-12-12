@@ -109,31 +109,31 @@ export class CapabilityProbe {
           version: pythonReport?.python?.version ?? 'unknown',
           packages: Object.keys(pythonReport?.packages ?? {}).length,
         })
-      : entry('UNAVAILABLE', 'The project Python environment could not be checked.');
+      : entry('UNAVAILABLE', '无法检查项目 Python 环境。');
 
     const pdfEntry = pdf
       ? entry('AVAILABLE', null)
       : entry(
           'BLOCKED',
-          pythonReport ? 'PDF rendering dependencies are incomplete.' : 'Python is unavailable, so PDF cannot be rendered.',
+          pythonReport ? 'PDF 渲染依赖不完整。' : 'Python 不可用，无法渲染 PDF。',
         );
-    if (!pdf) blockedActions.push({ action: 'export.pdf', reason: 'PDF rendering is not available on this machine.' });
+    if (!pdf) blockedActions.push({ action: 'export.pdf', reason: '本机没有可用的 PDF 渲染环境。' });
 
     const converter = pythonReport?.docx_converter?.status === 'AVAILABLE';
     const docxEntry = docx && converter
       ? entry('AVAILABLE', null)
       : docx
-        ? entry('BLOCKED', 'No DOCX converter is configured, so DOCX pages cannot be visually verified.', {
+        ? entry('BLOCKED', '没有配置 DOCX 转换器，无法逐页核对 DOCX 页面。', {
             converter: 'missing',
           })
-        : entry('BLOCKED', 'DOCX rendering dependencies are incomplete.');
-    if (!docx) blockedActions.push({ action: 'export.docx', reason: 'DOCX rendering is not available.' });
+        : entry('BLOCKED', 'DOCX 渲染依赖不完整。');
+    if (!docx) blockedActions.push({ action: 'export.docx', reason: '本机没有可用的 DOCX 渲染环境。' });
 
-    let codex = entry('UNAVAILABLE', 'The Codex runtime is not connected.');
-    let authentication = entry('UNKNOWN', 'Authentication was not checked.');
-    let project = entry('UNKNOWN', 'Project configuration was not checked.');
-    let conversation = entry('UNKNOWN', 'A conversation has not been started yet.');
-    let independentReview = entry('BLOCKED', 'Independent review requires an authorized task.');
+    let codex = entry('UNAVAILABLE', 'Codex 运行时尚未连接。');
+    let authentication = entry('UNKNOWN', '尚未检查登录状态。');
+    let project = entry('UNKNOWN', '尚未检查项目配置。');
+    let conversation = entry('UNKNOWN', '尚未开始对话。');
+    let independentReview = entry('BLOCKED', '独立审查需要先获得本次任务的授权。');
     let models: string[] = [];
     let skills: string[] = [];
     let effectiveModel = this.config.model;
@@ -142,11 +142,11 @@ export class CapabilityProbe {
       codex = entry(
         existsSync(this.config.codexBinary) ? 'UNAVAILABLE' : 'BLOCKED',
         existsSync(this.config.codexBinary)
-          ? 'The Codex runtime is not connected.'
-          : 'The Codex program was not found at the configured location.',
+          ? 'Codex 运行时尚未连接。'
+          : '在配置的位置没有找到 Codex 程序。',
       );
-      blockedActions.push({ action: 'conversation.start', reason: 'The Codex runtime is not connected.' });
-      blockedActions.push({ action: 'review.request', reason: 'The Codex runtime is not connected.' });
+      blockedActions.push({ action: 'conversation.start', reason: 'Codex 运行时尚未连接。' });
+      blockedActions.push({ action: 'review.request', reason: 'Codex 运行时尚未连接。' });
       return {
         checkedAt,
         bridge,
@@ -175,12 +175,12 @@ export class CapabilityProbe {
           plan: account.account?.planType ?? null,
         });
       } else if (account?.requiresOpenaiAuth) {
-        authentication = entry('BLOCKED', 'Sign in to Codex before starting a task.');
+        authentication = entry('BLOCKED', '开始任务前请先登录 Codex。');
       } else {
-        authentication = entry('UNKNOWN', 'The account state could not be determined.');
+        authentication = entry('UNKNOWN', '无法确定账号状态。');
       }
     } catch (error) {
-      authentication = entry('BLOCKED', 'The account could not be read: ' + message(error));
+      authentication = entry('BLOCKED', '无法读取账号：' + message(error));
     }
 
     try {
@@ -214,9 +214,9 @@ export class CapabilityProbe {
     const projectTrusted = skills.length > 0;
     project = projectTrusted
       ? entry('AVAILABLE', null, { skills: skills.length, agents: this.agents.length })
-      : entry('BLOCKED', 'Project instructions did not load; trust this workspace before starting.');
+      : entry('BLOCKED', '项目指令没有加载；请先信任这个工作区再开始。');
     if (!projectTrusted) {
-      blockedActions.push({ action: 'conversation.start', reason: 'Project instructions did not load.' });
+      blockedActions.push({ action: 'conversation.start', reason: '项目指令没有加载。' });
     }
 
     if (authentication.status === 'AVAILABLE' && modelAvailable) {
@@ -224,25 +224,25 @@ export class CapabilityProbe {
         platform: 'windows',
         models: models.length,
       });
-      conversation = entry('AVAILABLE', 'A conversation can be started.');
+      conversation = entry('AVAILABLE', '可以开始对话。');
     } else if (!modelAvailable) {
       codex = entry(
         'BLOCKED',
         `The configured model "${this.config.model}" is not offered by this runtime.`,
         { model: this.config.model },
       );
-      blockedActions.push({ action: 'conversation.start', reason: 'The configured model is unavailable.' });
+      blockedActions.push({ action: 'conversation.start', reason: '配置的模型不可用。' });
     } else {
-      codex = entry('AVAILABLE', 'The runtime is connected, but no usable account was found.');
-      blockedActions.push({ action: 'conversation.start', reason: 'Sign in to Codex first.' });
+      codex = entry('AVAILABLE', '运行时已连接，但没有找到可用账号。');
+      blockedActions.push({ action: 'conversation.start', reason: '请先登录 Codex。' });
     }
 
     const reviewerPresent = this.agents.some((agent) => agent.name === 'resume_reviewer');
     independentReview = reviewerPresent
-      ? entry('AVAILABLE', 'Independent review is available for an authorized task.')
-      : entry('BLOCKED', 'The independent reviewer role was not found in this project.');
+      ? entry('AVAILABLE', '获得任务授权后可以使用独立审查。')
+      : entry('BLOCKED', '项目里没有找到独立审查角色。');
     if (!reviewerPresent) {
-      blockedActions.push({ action: 'review.request', reason: 'The independent reviewer role was not found.' });
+      blockedActions.push({ action: 'review.request', reason: '没有找到独立审查角色。' });
     }
 
     this.logger.debug('capabilities.probed', {

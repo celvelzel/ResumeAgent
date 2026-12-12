@@ -69,7 +69,7 @@ export class PythonRunner {
         } catch {
           /* already gone */
         }
-        finish({ ok: false, code: -1, value: null, reason: 'The Python step took too long.' });
+        finish({ ok: false, code: -1, value: null, reason: 'Python 步骤超时。' });
       }, options.timeoutMs ?? 180_000);
       timer.unref?.();
 
@@ -120,7 +120,7 @@ export class PythonRunner {
             ok: false,
             code: status,
             value: null,
-            reason: firstLine(stderr) ?? 'The Python step returned no result.',
+            reason: firstLine(stderr) ?? 'Python 步骤没有返回结果。',
           });
           return;
         }
@@ -133,7 +133,7 @@ export class PythonRunner {
   async json<T>(script: string, args: string[], timeoutMs?: number): Promise<T> {
     const result = await this.run<T>(script, args, { timeoutMs });
     if (result.value === null) {
-      throw new BridgeError('capability_unavailable', result.reason ?? 'The Python step did not answer.', true, {
+      throw new BridgeError('capability_unavailable', result.reason ?? 'Python 步骤没有响应。', true, {
         script,
       });
     }
@@ -147,7 +147,7 @@ export class PythonRunner {
   async report<T>(script: string, args: string[], timeoutMs?: number): Promise<{ value: T; ok: boolean }> {
     const result = await this.run<T>(script, args, { timeoutMs });
     if (result.value === null) {
-      throw new BridgeError('capability_unavailable', result.reason ?? 'The Python step did not answer.', true, {
+      throw new BridgeError('capability_unavailable', result.reason ?? 'Python 步骤没有响应。', true, {
         script,
       });
     }

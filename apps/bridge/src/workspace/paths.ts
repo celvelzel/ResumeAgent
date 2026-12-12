@@ -16,13 +16,13 @@ const TASK_ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
 
 export function assertSlug(value: string, what = 'slug'): string {
   if (!SLUG.test(value)) {
-    throw new BridgeError('invalid_request', `The ${what} is not valid.`);
+    throw new BridgeError('invalid_request', `${what}无效。`);
   }
   return value;
 }
 
 export function assertTaskId(value: string): string {
-  if (!TASK_ID.test(value)) throw new BridgeError('not_found', 'That task was not found.');
+  if (!TASK_ID.test(value)) throw new BridgeError('not_found', '没有找到这个任务。');
   return value;
 }
 
@@ -51,16 +51,16 @@ export function resolveExisting(path: string, roots: string[], what = 'file'): s
   // re-checked, which catches links that resolve outside the root.
   const target = resolve(path);
   if (!roots.some((root) => isInside(resolve(root), target))) {
-    throw new BridgeError('forbidden_path', `That ${what} is outside the allowed workspace folders.`);
+    throw new BridgeError('forbidden_path', `${what}不在允许的工作区目录内。`);
   }
   const real = realOrSelf(target);
   if (!roots.some((root) => isInside(realOrSelf(root), real))) {
-    throw new BridgeError('forbidden_path', `That ${what} is outside the allowed workspace folders.`);
+    throw new BridgeError('forbidden_path', `${what}不在允许的工作区目录内。`);
   }
   try {
     lstatSync(real);
   } catch {
-    throw new BridgeError('not_found', `That ${what} was not found.`);
+    throw new BridgeError('not_found', `没有找到${what}。`);
   }
   return real;
 }
@@ -78,12 +78,12 @@ export function resolveCreatable(path: string, roots: string[], what = 'folder')
       const real = realOrSelf(probe);
       const allowed = roots.some((root) => isInside(realOrSelf(root), real));
       if (!allowed) {
-        throw new BridgeError('forbidden_path', `That ${what} is outside the allowed workspace folders.`);
+        throw new BridgeError('forbidden_path', `${what}不在允许的工作区目录内。`);
       }
       // The remaining tail must not climb out of the resolved ancestor.
       const tail = relative(probe, target);
       if (tail.startsWith('..') || isAbsolute(tail)) {
-        throw new BridgeError('forbidden_path', `That ${what} escapes the allowed workspace folders.`);
+        throw new BridgeError('forbidden_path', `${what}超出了允许的工作区目录。`);
       }
       return resolve(real, tail);
     } catch (error) {
@@ -93,7 +93,7 @@ export function resolveCreatable(path: string, roots: string[], what = 'folder')
       probe = parent;
     }
   }
-  throw new BridgeError('forbidden_path', `That ${what} is outside the allowed workspace folders.`);
+  throw new BridgeError('forbidden_path', `${what}不在允许的工作区目录内。`);
 }
 
 export function assertFile(path: string): string {
@@ -101,9 +101,9 @@ export function assertFile(path: string): string {
   try {
     stats = statSync(path);
   } catch {
-    throw new BridgeError('not_found', 'That file was not found.');
+    throw new BridgeError('not_found', '没有找到这个文件。');
   }
-  if (!stats.isFile()) throw new BridgeError('invalid_request', 'That path is not a file.');
+  if (!stats.isFile()) throw new BridgeError('invalid_request', '这个路径不是文件。');
   return path;
 }
 
@@ -112,9 +112,9 @@ export function assertDirectory(path: string): string {
   try {
     stats = statSync(path);
   } catch {
-    throw new BridgeError('not_found', 'That folder was not found.');
+    throw new BridgeError('not_found', '没有找到这个目录。');
   }
-  if (!stats.isDirectory()) throw new BridgeError('invalid_request', 'That path is not a folder.');
+  if (!stats.isDirectory()) throw new BridgeError('invalid_request', '这个路径不是目录。');
   return path;
 }
 
@@ -171,7 +171,7 @@ export class WorkspaceLayout {
   /** Resolves a workspace-relative path from a task's registered sources. */
   resolveSource(relativePath: string): string {
     if (isAbsolute(relativePath) || relativePath.includes('\0')) {
-      throw new BridgeError('forbidden_path', 'Sources must be registered by workspace path.');
+      throw new BridgeError('forbidden_path', '来源必须按工作区路径登记。');
     }
     const normalized = relativePath.split(/[\\/]+/).filter(Boolean).join(sep);
     const candidateRoots = [this.candidate, this.jdInput, this.example];
@@ -187,18 +187,18 @@ export class WorkspaceLayout {
       }
       // A link inside the folder may point elsewhere; the real path decides.
       if (!isInside(realOrSelf(root), real)) {
-        throw new BridgeError('forbidden_path', 'That source is outside the allowed workspace folders.');
+        throw new BridgeError('forbidden_path', '这个来源不在允许的工作区目录内。');
       }
       return real;
     }
     const workspaceRoot = resolve(this.config.workspaceRoot);
     const full = resolve(workspaceRoot, normalized);
     if (!isInside(workspaceRoot, full)) {
-      throw new BridgeError('forbidden_path', 'That source is outside the workspace.');
+      throw new BridgeError('forbidden_path', '这个来源在工作区之外。');
     }
     const real = assertFile(realOrSelf(full));
     if (!isInside(realOrSelf(workspaceRoot), real)) {
-      throw new BridgeError('forbidden_path', 'That source is outside the allowed workspace folders.');
+      throw new BridgeError('forbidden_path', '这个来源不在允许的工作区目录内。');
     }
     return real;
   }
@@ -206,11 +206,11 @@ export class WorkspaceLayout {
   /** Confirms an artifact path belongs to the given task directory. */
   resolveArtifact(task: TaskPaths, artifactId: string): string {
     if (isAbsolute(artifactId) || artifactId.includes('\0')) {
-      throw new BridgeError('forbidden_path', 'Artifacts are addressed by task-relative id.');
+      throw new BridgeError('forbidden_path', '产物需要用任务内的相对标识访问。');
     }
     const full = resolve(task.root, artifactId);
     if (!isInside(task.root, full)) {
-      throw new BridgeError('forbidden_path', 'That artifact is outside this task.');
+      throw new BridgeError('forbidden_path', '这个产物不属于当前任务。');
     }
     return resolveExisting(full, [task.root], 'artifact');
   }

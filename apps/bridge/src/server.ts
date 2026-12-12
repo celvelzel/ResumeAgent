@@ -163,7 +163,7 @@ export async function startServer(deps: ServerDeps): Promise<RunningServer> {
   ): Promise<void> {
     const segments = url.pathname.split('/').filter(Boolean);
     // /api/v1/...
-    if (segments[0] !== 'api' || segments[1] !== 'v1') throw notFound('That endpoint');
+    if (segments[0] !== 'api' || segments[1] !== 'v1') throw notFound('该接口');
     const [, , resource, ...rest] = segments;
 
     // Reopening the page re-mints this process's cookie. A bridge restart
@@ -194,7 +194,7 @@ export async function startServer(deps: ServerDeps): Promise<RunningServer> {
     if (resource === 'experiences' && method === 'GET') {
       if (rest.length === 0) return json(response, 200, { items: await deps.experiences.list() });
       if (rest.length === 1) return json(response, 200, await deps.experiences.detail(rest[0]!));
-      throw notFound('That endpoint');
+      throw notFound('该接口');
     }
 
     if (resource === 'refinements') {
@@ -206,17 +206,17 @@ export async function startServer(deps: ServerDeps): Promise<RunningServer> {
       }
       if (rest.length === 2 && rest[1] === 'persist' && method === 'POST') {
         const body = await readJson<PersistRefinementBody>(request);
-        if (!body.operationId) throw invalid('An operation id is required.');
+        if (!body.operationId) throw invalid('缺少操作标识。');
         // Authorization is a boolean the human sets on the page; it is never
         // inferred from the refinement's own report or from the request origin.
         return json(response, 200, await deps.refinements.persist(rest[0]!, body.authorized === true));
       }
-      throw notFound('That endpoint');
+      throw notFound('该接口');
     }
 
     if (resource === 'sources' && method === 'POST' && rest.length === 0) {
       const body = await readJson<RegisterSourceBody>(request);
-      if (!body.operationId) throw invalid('An operation id is required.');
+      if (!body.operationId) throw invalid('缺少操作标识。');
       return json(response, 201, await deps.service.registerSource(body));
     }
 
@@ -225,7 +225,7 @@ export async function startServer(deps: ServerDeps): Promise<RunningServer> {
         if (method === 'GET') return json(response, 200, { items: await deps.service.list() });
         if (method === 'POST') {
           const body = await readJson<CreateTaskBody>(request);
-          if (!body.operationId) throw invalid('An operation id is required.');
+          if (!body.operationId) throw invalid('缺少操作标识。');
           return json(response, 201, await deps.service.create(body));
         }
         throw methodNotAllowed(method);
@@ -243,7 +243,7 @@ export async function startServer(deps: ServerDeps): Promise<RunningServer> {
         if (method === 'GET') return json(response, 200, { items: await deps.service.messages(taskId) });
         if (method === 'POST') {
           const body = await readJson<SendMessageBody>(request);
-          if (!body.operationId) throw invalid('An operation id is required.');
+          if (!body.operationId) throw invalid('缺少操作标识。');
           return json(response, 202, await deps.service.sendMessage(taskId, body));
         }
         throw methodNotAllowed(method);
@@ -263,7 +263,7 @@ export async function startServer(deps: ServerDeps): Promise<RunningServer> {
 
       if (action === 'sources' && rest.length === 2 && method === 'POST') {
         const body = await readJson<AddSourceBody>(request);
-        if (!body.operationId) throw invalid('An operation id is required.');
+        if (!body.operationId) throw invalid('缺少操作标识。');
         return json(response, 201, await deps.service.addSource(taskId, body));
       }
 
@@ -278,13 +278,13 @@ export async function startServer(deps: ServerDeps): Promise<RunningServer> {
         }
         if (rest.length === 3 && method === 'POST') {
           const body = await readJson<ApproveBody>(request);
-          if (!body.operationId) throw invalid('An operation id is required.');
+          if (!body.operationId) throw invalid('缺少操作标识。');
           if (body.decision !== 'accept' && body.decision !== 'decline' && body.decision !== 'cancel') {
-            throw invalid('Choose accept, decline or cancel.');
+            throw invalid('请选择接受、拒绝或取消。');
           }
           return json(response, 200, await deps.service.decideApproval(taskId, rest[2]!, body.decision, body.answers));
         }
-        throw notFound('That endpoint');
+        throw notFound('该接口');
       }
 
       if (action === 'versions' && method === 'GET') {
@@ -313,20 +313,20 @@ export async function startServer(deps: ServerDeps): Promise<RunningServer> {
 
       if (action === 'draft-revisions' && method === 'POST') {
         const body = await readJson<DraftRevisionBody>(request);
-        if (!body.operationId) throw invalid('An operation id is required.');
+        if (!body.operationId) throw invalid('缺少操作标识。');
         return json(response, 200, await deps.service.reviseDraft(taskId, body));
       }
 
       if (action === 'reviews') {
         if (rest.length === 2 && method === 'POST') {
           const body = await readJson<RequestReviewBody>(request);
-          if (!body.operationId) throw invalid('An operation id is required.');
+          if (!body.operationId) throw invalid('缺少操作标识。');
           return json(response, 202, await deps.service.requestReview(taskId, body));
         }
         if (rest.length === 3 && rest[2] === 'latest' && method === 'GET') {
           return json(response, 200, await deps.service.reviewReport(taskId));
         }
-        throw notFound('That endpoint');
+        throw notFound('该接口');
       }
 
       if (action === 'exports') {
@@ -334,7 +334,7 @@ export async function startServer(deps: ServerDeps): Promise<RunningServer> {
           if (method === 'GET') return json(response, 200, { items: await deps.service.exports(taskId) });
           if (method === 'POST') {
             const body = await readJson<CreateExportBody>(request);
-            if (!body.operationId) throw invalid('An operation id is required.');
+            if (!body.operationId) throw invalid('缺少操作标识。');
             return json(response, 201, await deps.service.createExport(taskId, body));
           }
           throw methodNotAllowed(method);
@@ -348,8 +348,8 @@ export async function startServer(deps: ServerDeps): Promise<RunningServer> {
             fileSha256?: string;
             confirmed?: boolean;
           }>(request);
-          if (!body.operationId) throw invalid('An operation id is required.');
-          if (body.format !== 'pdf' && body.format !== 'docx') throw invalid('Choose a format.');
+          if (!body.operationId) throw invalid('缺少操作标识。');
+          if (body.format !== 'pdf' && body.format !== 'docx') throw invalid('请选择一种格式。');
           return json(
             response,
             200,
@@ -365,7 +365,7 @@ export async function startServer(deps: ServerDeps): Promise<RunningServer> {
         if (rest.length === 4 && rest[3] === 'files' && method === 'GET') {
           return json(response, 200, { items: await deps.service.exportFiles(taskId, exportId) });
         }
-        throw notFound('That endpoint');
+        throw notFound('该接口');
       }
 
       if (action === 'artifacts' && (method === 'GET' || method === 'HEAD') && rest.length === 3) {
@@ -390,10 +390,10 @@ export async function startServer(deps: ServerDeps): Promise<RunningServer> {
         return;
       }
 
-      throw notFound('That endpoint');
+      throw notFound('该接口');
     }
 
-    throw notFound('That endpoint');
+    throw notFound('该接口');
   }
 
   async function serveStatic(method: string, url: URL, response: ServerResponse): Promise<void> {
@@ -405,7 +405,7 @@ export async function startServer(deps: ServerDeps): Promise<RunningServer> {
     const index = resolve(config.webDist, 'index.html');
     if (!(await exists(index))) {
       response.writeHead(503, { 'content-type': 'text/plain; charset=utf-8' });
-      response.end('The web page has not been built yet. Run `npm run build:web`.');
+      response.end('网页还没有构建。请先运行 `npm run build:web`。');
       return;
     }
 
@@ -476,21 +476,21 @@ export async function startServer(deps: ServerDeps): Promise<RunningServer> {
 async function readJson<T>(request: IncomingMessage): Promise<T> {
   const type = request.headers['content-type'] ?? '';
   if (!String(type).includes('application/json')) {
-    throw new BridgeError('invalid_request', 'Send JSON with a JSON content type.');
+    throw new BridgeError('invalid_request', '请使用 JSON 内容类型发送 JSON。');
   }
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request) {
     const buffer = chunk as Buffer;
     size += buffer.length;
-    if (size > MAX_BODY) throw new BridgeError('invalid_request', 'That request is too large.');
+    if (size > MAX_BODY) throw new BridgeError('invalid_request', '请求体过大。');
     chunks.push(buffer);
   }
-  if (!size) throw new BridgeError('invalid_request', 'A request body is required.');
+  if (!size) throw new BridgeError('invalid_request', '请求需要包含请求体。');
   try {
     return JSON.parse(Buffer.concat(chunks).toString('utf8')) as T;
   } catch {
-    throw new BridgeError('invalid_request', 'The request body is not valid JSON.');
+    throw new BridgeError('invalid_request', '请求体不是有效的 JSON。');
   }
 }
 
@@ -506,7 +506,7 @@ function json(response: ServerResponse, status: number, body: unknown): void {
 }
 
 function methodNotAllowed(method: string): BridgeError {
-  return new BridgeError('invalid_request', `The ${method} method is not supported here.`);
+  return new BridgeError('invalid_request', `不支持 ${method} 方法。`);
 }
 
 function fail(response: ServerResponse, error: unknown, logger: Logger): void {
@@ -528,7 +528,7 @@ function fail(response: ServerResponse, error: unknown, logger: Logger): void {
   json(response, 500, {
     error: {
       code: 'internal',
-      message: 'The bridge could not complete that request.',
+      message: 'Bridge 没有完成这个请求。',
       retryable: false,
       requestId,
     },

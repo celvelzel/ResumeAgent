@@ -66,7 +66,7 @@ export class ExperienceLibrary {
 
   async summary(slug: string): Promise<ExperienceSummary> {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-      throw new BridgeError('not_found', 'That experience was not found.');
+      throw new BridgeError('not_found', '没有找到这段经历。');
     }
     const assetPath = resolve(this.layout.refined, `${slug}.json`);
     const receiptPath = resolve(this.layout.refined, `${slug}.review.json`);
@@ -74,7 +74,7 @@ export class ExperienceLibrary {
     try {
       asset = JSON.parse(await readFile(assetPath, 'utf8')) as RefinedAsset;
     } catch {
-      throw new BridgeError('not_found', 'That experience was not found.');
+      throw new BridgeError('not_found', '没有找到这段经历。');
     }
 
     const validation = await this.validate(assetPath, receiptPath);
@@ -94,7 +94,7 @@ export class ExperienceLibrary {
       refinedValid: valid,
       invalidReason:
         reviewed && !valid
-          ? (validation?.errors?.[0] ?? 'The stored review no longer matches this experience.')
+          ? (validation?.errors?.[0] ?? '已保存的审查记录与这段经历不再匹配。')
           : null,
       confirmationStatus: confirmation,
       factStatus,
@@ -132,7 +132,7 @@ export class ExperienceLibrary {
     if (!detail.refinedValid) {
       throw new BridgeError(
         'review_binding_invalid',
-        detail.invalidReason ?? 'This experience has no valid reviewed version.',
+        detail.invalidReason ?? '这段经历没有通过审查的可用版本。',
       );
     }
     const assetPath = resolve(this.layout.refined, `${slug}.json`);
@@ -152,7 +152,7 @@ export class ExperienceLibrary {
       return value;
     } catch (error) {
       this.logger.warn('experience.validate_failed', { reason: (error as Error).message.slice(0, 120) });
-      return { valid: false, binding_valid: false, errors: ['The stored review could not be checked.'] };
+      return { valid: false, binding_valid: false, errors: ['无法核对已保存的审查记录。'] };
     }
   }
 }

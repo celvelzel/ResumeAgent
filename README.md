@@ -87,13 +87,35 @@ Job Tailoring 产物保存在 `workspace/outputs/<job-slug>/`，包括证据映�
 
 ## 项目组成
 
-ResumeAgent 是一组项目级 Codex 配置、Skills、只读 Agent 角色和 JSON Schema，不是独立运行的简历生成应用。
+ResumeAgent 以 Windows 本机 Web 工作台为默认入口，同时保留一组项目级 Codex 配置、Skills、只读 Agent 角色和 JSON Schema。Web 工作台和 Codex 会话共用同一套 Skills、Python 工具与工作区文件，两条入口产出的结果可以互相续接。
 
+- 本机 Web 工作台：`apps/web/`（React 单文件页面）、`apps/bridge/`（本机回环 Bridge）和 `packages/contracts/`（共享传输类型）。Bridge 只监听 `127.0.0.1`，把网页请求转成 Codex App Server 的 stdio 协议，并复用现有 Python 工具。启动方式见[本机 Web 工作台](#本机-web-工作台)。
 - 七个 Skills：`resume-pipeline`、`resume-tailoring`、`resume-bullet-writer`、`resume-quantifier`、`tech-resume-optimizer`、`resume-ats-optimizer`、`resume-layout`，layout 由 pipeline 内部调用。
 - 三个只读 Agent：`jd_researcher`、`evidence_mapper`、`resume_reviewer`。角色不会继续委派任务。
 - 七个 Schema 描述 JD 分析、原子事实目录、岗位映射、结构化草稿、审查报告、refined experience 和内容质量注释。
 - Job Tailoring 状态为 `DIRECT`、`TRANSFERABLE`、`GAP`、`NEEDS_USER_CONFIRMATION`；经历整理使用独立的 `VERIFIED`、`NOT_SUPPORTED`、`NEEDS_USER_CONFIRMATION` 状态。状态定义与真值层级见[证据约定](.agents/skills/resume-pipeline/references/evidence-contract.md)。
 - 每份简历草稿和 refined experience 都以 SHA-256 内容哈希绑定对应审查结果。改动内容后，旧审查不再有效。
+
+## 本机 Web 工作台
+
+工作台面向 Windows 本机浏览器。Bridge 提供页面、同源 HTTP 接口和 WebSocket 事件，所有业务写入仍由既有 Skills 和 Python 工具执行，因此网页与 Codex 会话看到的是同一份工作区状态。
+
+```powershell
+npm ci
+npm run build
+npm start
+```
+
+`npm start` 启动 Bridge 并打印实际地址。未设置 `RESUMEAGENT_PORT` 时由系统分配端口，需要固定端口时先设置环境变量，例如 `$env:RESUMEAGENT_PORT = '2215'`。常用变量：`RESUMEAGENT_CODEX` 指定 `codex` 可执行文件，`RESUMEAGENT_PYTHON` 指定 Python 解释器，`RESUMEAGENT_MODEL` 指定模型，`RESUMEAGENT_DOCX_CONVERTER` 指定 DOCX 转换器，`RESUMEAGENT_DEBUG` 打开诊断日志。默认使用仓库自带的 DOCX 转换器。
+
+构建分为三步：`npm run build:contracts`、`npm run build:bridge` 和 `npm run build:web`，`npm run build` 依次执行。页面构建产物是单文件 `apps/web/dist/index.html`，由 Bridge 同源提供。开发时 `npm run dev --workspace resumeagent-web` 可热更新页面，`npm run dev --workspace @resumeagent/bridge` 直接运行 TypeScript 源码。
+
+| 校验 | 命令 |
+| --- | --- |
+| Bridge 合同测试（真实 HTTP/WS） | `npm test --prefix apps/bridge` |
+| 全量构建（含类型检查） | `npm run build` |
+
+`apps/web/smoke.py` 是一个可选的 Playwright 冒烟脚本，覆盖 `?demo` 演示模式的桌面与窄屏导航、键盘搜索和主要按钮；它需要单独安装 `playwright` 与浏览器，不参与默认构建。详见[测试说明](tests/README.md)。
 
 ## 规则归属
 
@@ -123,7 +145,7 @@ python -m venv .venv
 
 预检会报告依赖、字形覆盖及可用的渲染工具。中文导出需要能覆盖正文的字体，可用 `--font` 指定。Poppler 的 `pdftoppm` 用于生成 PDF 页面 PNG；未安装时由随 `pdfplumber` 安装的 pypdfium2 生成同样的逐页图片。
 
-CI 在 Windows 上用 Python 3.11 和 3.12 跑静态校验及合成回归测试。另一个视觉任务以默认模板渲染中英文合成样例，核对报告与实际页面文件，并保留页面供人工检查。实际 Codex 会话中的 Skill 发现、Agent 调用和独立审查仍需在会话中验证。详见[测试说明](tests/README.md)、[CI 与架构规则](docs/architecture/CI.md)、[维护走查与整体验收](docs/architecture/MAINTENANCE.md)与[验证报告](VALIDATION_REPORT.md)。
+CI 在 Windows 上用 Python 3.11 和 3.12 跑静态校验及合成回归测试。一个 Node 任务从锁文件构建 Web 工作台并运行 Bridge 合同测试。另一个视觉任务以默认模板渲染中英文合成样例，核对报告与实际页面文件，并保留页面供人工检查。实际 Codex 会话中的 Skill 发现、Agent 调用和独立审查仍需在会话中验证。详见[测试说明](tests/README.md)、[CI 与架构规则](docs/architecture/CI.md)、[维护走查与整体验收](docs/architecture/MAINTENANCE.md)与[验证报告](VALIDATION_REPORT.md)。
 
 ## 内容与排版工具
 

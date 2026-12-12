@@ -20,7 +20,7 @@ ResumeAgent 将经历整理、按岗位选材和文档排版串成一条可追�
 
 ## Operating Context
 
-- 当前版本在 Codex 桌面版或 CLI 中运行，求职者调用 `$resume-pipeline`，由 Codex Skills 和本地 Python 工具处理简历。规划中的 Windows 本机 Web 工作台将复用同一工作流，在网页内完成多轮对话、事实确认、审查授权、续跑和文档导出。[项目说明](README.md) · [Web 开发计划](docs/architecture/WEB_DEVELOPMENT_PLAN.md)
+- 当前版本由 Windows 本机 Web 工作台（`apps/web` + `apps/bridge`）驱动，在浏览器内完成多轮对话、事实确认、审查授权、续跑和文档导出；同一工作流仍可在 Codex 桌面版或 CLI 中通过 `$resume-pipeline` 使用。两条入口共用 Skills 与本地 Python 工具。[项目说明](README.md) · [Web 开发计划](docs/architecture/WEB_DEVELOPMENT_PLAN.md)
 - 整理经历可以直接使用候选人材料，无需 JD。岗位定制根据 JD 选择和组织经历，并在证据不足且会影响关键表述时请用户确认。工作过程中可复用仍有效的已确认事实和已审查经历。[工作流说明](.agents/skills/resume-pipeline/SKILL.md)
 - 原始候选人材料和 JD 默认只读。个人资料和生成结果默认存放在 Git 忽略的 `workspace/`，共享演示与测试使用 `workspace.example/` 中的合成材料。[工作区规则](AGENTS.md)
 

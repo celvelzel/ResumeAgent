@@ -205,13 +205,13 @@ export class TaskStore {
     try {
       raw = await readFile(this.file(slug), 'utf8');
     } catch {
-      throw notFound('That task');
+      throw notFound('该任务');
     }
     let parsed: StoredTask;
     try {
       parsed = JSON.parse(raw) as StoredTask;
     } catch {
-      throw new BridgeError('internal', 'This task record is unreadable.', false, { slug });
+      throw new BridgeError('internal', '无法读取任务记录。', false, { slug });
     }
     return normalize(parsed);
   }
@@ -256,7 +256,7 @@ export class TaskStore {
     await mkdir(paths.meta, { recursive: true });
     const existing = await readFile(this.file(task.slug), 'utf8').catch(() => null);
     if (existing !== null) {
-      throw conflict('A task with this name already exists.', { slug: task.slug });
+      throw conflict('已经有同名任务。', { slug: task.slug });
     }
     await this.save(task);
     return task;
@@ -278,13 +278,13 @@ export class TaskStore {
     const stored = task.operations[operationId];
     if (!stored) return null;
     if (stored.bodyHash !== bodyHash(body)) {
-      throw conflict('This operation id was already used with a different request.', { operationId });
+      throw conflict('这个操作标识已经用于另一个请求。', { operationId });
     }
     if (stored.status === 'failed') {
       const error = stored.result as { code?: string; message?: string } | undefined;
       throw new BridgeError(
         (error?.code as never) ?? 'conflict',
-        error?.message ?? 'That operation previously failed.',
+        error?.message ?? '这个操作之前失败了。',
         false,
         { operationId, replayed: true },
       );

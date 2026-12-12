@@ -80,7 +80,7 @@ export class RuntimeSession {
     } as JsonValue)) as { thread?: { id?: string } };
     const threadId = result?.thread?.id;
     if (typeof threadId !== 'string' || !threadId) {
-      throw new Error('The runtime did not return a thread id.');
+      throw new Error('运行时没有返回会话标识。');
     }
     await this.store.update(task.slug, (stored) => {
       stored.runtime.threadId = threadId;
@@ -144,7 +144,7 @@ export class RuntimeSession {
     steer: boolean,
   ): Promise<{ turnId: string; messageId: string }> {
     const threadId = task.runtime.threadId;
-    if (!threadId) throw new Error('The task has no runtime thread yet.');
+    if (!threadId) throw new Error('这个任务还没有运行时会话。');
     const input = [{ type: 'text', text, text_elements: [] }] as JsonValue;
     const active = this.turns.get(task.taskId);
 
@@ -160,7 +160,7 @@ export class RuntimeSession {
       // Starting a second turn while one is running is rejected by the runtime.
       // `runtime_busy` tells the caller this is a precondition, not a turn
       // failure: the live turn still owns the task state.
-      throw new BridgeError('runtime_busy', 'A turn is already running for this task.', true);
+      throw new BridgeError('runtime_busy', '这个任务已有一轮正在运行。', true);
     }
 
     const result = (await this.client.request('turn/start', {
@@ -170,7 +170,7 @@ export class RuntimeSession {
     } as JsonValue)) as { turn?: { id?: string } };
     const turnId = result?.turn?.id;
     if (typeof turnId !== 'string' || !turnId) {
-      throw new Error('The runtime did not return a turn id.');
+      throw new Error('运行时没有返回轮次标识。');
     }
     const messageId = randomUUID();
     this.turns.set(task.taskId, { turnId, messageId, streaming: true, items: new Map() });
@@ -186,7 +186,7 @@ export class RuntimeSession {
   async interrupt(task: StoredTask): Promise<void> {
     const threadId = task.runtime.threadId;
     const turnId = task.runtime.turnId;
-    if (!threadId || !turnId) throw new Error('There is no running turn to interrupt.');
+    if (!threadId || !turnId) throw new Error('当前没有正在运行、可以中断的轮次。');
     await this.client.request('turn/interrupt', { threadId, turnId } as JsonValue);
   }
 
@@ -260,7 +260,7 @@ export class RuntimeSession {
       // asked under belongs to this runtime connection. A record left over from
       // an earlier process has no live request behind it, and answering it would
       // write an unknown id to the current runtime.
-      const error = new Error('That approval is no longer active.');
+      const error = new Error('这个请求已经失效。');
       (error as Error & { code?: string }).code = 'approval_unknown';
       throw error;
     }
@@ -281,7 +281,7 @@ export class RuntimeSession {
       }
     } else if (active.kind === 'permissions') {
       this.client.respond(active.requestId, {
-        error: { code: -32601, message: 'Permission changes are not available in the local bridge.' },
+        error: { code: -32601, message: '本机 Bridge 不支持修改权限。' },
       });
     } else {
       this.client.respond(active.requestId, {
@@ -308,12 +308,12 @@ export class RuntimeSession {
     const threadId = typeof params['threadId'] === 'string' ? params['threadId'] : null;
     const taskId = threadId ? await this.hooks.taskForThread(threadId) : null;
     if (!taskId) {
-      return { error: { code: -32601, message: 'This request is not tied to a known task.' } };
+      return { error: { code: -32601, message: '这个请求不属于任何已知任务。' } };
     }
 
     const kind = approvalKind(request.method);
     if (!kind) {
-      return { error: { code: -32601, message: 'This request is not available in the local bridge.' } };
+      return { error: { code: -32601, message: '本机 Bridge 不提供这个请求。' } };
     }
 
     const approvalId = randomUUID();
@@ -325,7 +325,7 @@ export class RuntimeSession {
 
     const task = await this.store.loadByTaskId(taskId);
     if (!task) {
-      return { error: { code: -32603, message: 'The task record could not be read.' } };
+      return { error: { code: -32603, message: '无法读取任务记录。' } };
     }
     await this.store.update(task.slug, (stored) => {
       stored.approvals[approvalId] = {
@@ -511,7 +511,7 @@ export class RuntimeSession {
             const ownsTurn = stored.runtime.unsettledTurnId === turnId || stored.status === 'running';
             stored.runtime.turnId = null;
             stored.runtime.unsettledTurnId = null;
-            if (mapped === 'failed') stored.runtime.lastError = error?.message ? shortText(error.message) : 'The turn failed.';
+            if (mapped === 'failed') stored.runtime.lastError = error?.message ? shortText(error.message) : '这一轮失败了。';
             if (mapped === 'completed') stored.runtime.lastError = null;
             if (ownsTurn && (stored.status === 'running' || stored.status === 'recoverable')) {
               stored.status = mapped === 'completed' ? 'draft' : 'recoverable';
@@ -519,7 +519,7 @@ export class RuntimeSession {
               else {
                 stored.waiting = {
                   kind: 'recovery',
-                  message: error?.message ? shortText(error.message) : 'The turn ended without completing.',
+                  message: error?.message ? shortText(error.message) : '这一轮没有完成就结束了。',
                   approvalId: null,
                 };
               }
@@ -545,7 +545,7 @@ export class RuntimeSession {
           type: 'turn.updated',
           turnId: stringOr(params['turnId'], ''),
           state: 'failed',
-          message: shortText(error.message ?? 'The runtime reported an error.'),
+          message: shortText(error.message ?? '运行时报告了错误。'),
         } as TaskEventPayload);
         return;
       }
@@ -583,13 +583,13 @@ function describeApproval(kind: string, params: Record<string, unknown>): string
   if (kind === 'userInput') {
     const questions = (params['questions'] as { question?: string }[] | undefined) ?? [];
     const first = questions[0]?.question;
-    return first ? shortText(first) : 'The agent needs an answer to continue.';
+    return first ? shortText(first) : '代理需要你的回答才能继续。';
   }
   const reason = typeof params['reason'] === 'string' ? params['reason'] : null;
   if (reason) return shortText(reason);
-  if (kind === 'fileChange') return 'The agent wants to change files in the workspace.';
-  if (kind === 'permissions') return 'The agent requested additional permissions.';
-  return 'The agent wants to run a command.';
+  if (kind === 'fileChange') return '代理想修改工作区里的文件。';
+  if (kind === 'permissions') return '代理请求了额外权限。';
+  return '代理想执行一条命令。';
 }
 
 /**
@@ -631,10 +631,10 @@ function toolSummary(item: Record<string, unknown>): string {
   if (item['type'] === 'commandExecution') {
     const actions = (item['commandActions'] as { type?: string }[] | undefined) ?? [];
     const kinds = Array.from(new Set(actions.map((action) => action.type).filter(Boolean)));
-    return kinds.length ? `Command: ${kinds.join(', ')}` : 'Command';
+    return kinds.length ? `命令：${kinds.join(', ')}` : '命令';
   }
-  if (item['type'] === 'mcpToolCall') return `Tool: ${stringOr(item['tool'], 'mcp')}`;
-  return `Tool: ${stringOr(item['tool'], 'tool')}`;
+  if (item['type'] === 'mcpToolCall') return `工具：${stringOr(item['tool'], 'mcp')}`;
+  return `工具：${stringOr(item['tool'], 'tool')}`;
 }
 
 function stringOr(value: unknown, fallback: string): string {
