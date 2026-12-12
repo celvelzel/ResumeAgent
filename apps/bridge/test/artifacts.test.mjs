@@ -7,7 +7,7 @@
  * on a non-preview export, checked against the exact file the record names.
  */
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -43,7 +43,10 @@ function record(overrides = {}) {
 async function fixture(t, stored) {
   const root = await mkdtemp(join(tmpdir(), 'ra-artifact-'));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const layout = new WorkspaceLayout({ workspaceRoot: join(root, 'workspace'), repoRoot: root });
+  // The bridge answers with resolved paths, so a Windows 8.3 short name in the
+  // temporary root would never match a test expectation built from `root`.
+  const real = await realpath(root);
+  const layout = new WorkspaceLayout({ workspaceRoot: join(real, 'workspace'), repoRoot: real });
   const store = new TaskStore(layout, logger);
   const task = {
     schemaVersion: 1,

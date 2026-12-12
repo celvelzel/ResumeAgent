@@ -7,7 +7,7 @@
  * script that declines, and slugs that try to escape the refinements folder.
  */
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -54,7 +54,9 @@ async function workspace(t) {
   const layout = new WorkspaceLayout({ workspaceRoot: join(root, 'workspace'), repoRoot: root });
   await mkdir(layout.refinements, { recursive: true });
   await mkdir(layout.refined, { recursive: true });
-  return { root, layout };
+  // The bridge resolves real paths, which turn an 8.3 short name into the long
+  // form; expectations are built the same way so both sides agree.
+  return { root, real: await realpath(root), layout };
 }
 
 async function workingPair(layout, slug, asset = ASSET, receipt = RECEIPT) {
@@ -148,8 +150,9 @@ test('persist refuses when the persistence script declines', async (t) => {
 });
 
 test('persist passes only the pair paths and the authorization flag', async (t) => {
-  const { layout } = await workspace(t);
-  const folder = await workingPair(layout, 'sample-one');
+  const { real, layout } = await workspace(t);
+  await workingPair(layout, 'sample-one');
+  const folder = resolve(real, 'workspace', 'outputs', 'refinements', 'sample-one');
   const python = stubPython({
     'validate_artifacts.py': { value: { valid: true, binding_valid: true, errors: [] } },
     'persist_refinement.py': {

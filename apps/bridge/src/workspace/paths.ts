@@ -41,6 +41,31 @@ function realOrSelf(path: string): string {
 }
 
 /**
+ * The real path of `path`, resolving the nearest ancestor that exists and
+ * keeping the rest as written.
+ *
+ * Realpath cannot answer for a file that is not there yet, and a plain
+ * `resolve` leaves an 8.3 short name (`RUNNER~1`) unresolved. Mixing the two
+ * would make an allowed, not-yet-created path look like it sits outside its
+ * root, so the ancestor is resolved and the tail appended instead.
+ */
+function realOrNearest(path: string): string {
+  const target = resolve(path);
+  let probe = target;
+  for (let depth = 0; depth < 40; depth += 1) {
+    try {
+      lstatSync(probe);
+      return resolve(realpathSync.native(probe), relative(probe, target));
+    } catch {
+      const parent = resolve(probe, '..');
+      if (parent === probe) break;
+      probe = parent;
+    }
+  }
+  return target;
+}
+
+/**
  * Resolves an existing path and confirms it is inside one of the allowed roots.
  * Symlinks and junctions are followed before the check, so a link planted in a
  * writable folder cannot escape its root.
@@ -53,8 +78,10 @@ export function resolveExisting(path: string, roots: string[], what = 'file'): s
   if (!roots.some((root) => isInside(resolve(root), target))) {
     throw new BridgeError('forbidden_path', `${what}不在允许的工作区目录内。`);
   }
-  const real = realOrSelf(target);
-  if (!roots.some((root) => isInside(realOrSelf(root), real))) {
+  // A missing file has no real path of its own; resolving its nearest existing
+  // ancestor still settles 8.3 short names and links before the second check.
+  const real = realOrNearest(target);
+  if (!roots.some((root) => isInside(realOrNearest(root), real))) {
     throw new BridgeError('forbidden_path', `${what}不在允许的工作区目录内。`);
   }
   try {
