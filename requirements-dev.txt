@@ -1,0 +1,4 @@
+# Optional tools for local checks that are not part of the product runtime.
+# Install with: .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+# then: .\.venv\Scripts\playwright.exe install chromium
+playwright==1.56.0

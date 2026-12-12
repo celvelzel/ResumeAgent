@@ -50,3 +50,13 @@ All inputs are synthetic. PDF text/geometry assertions are executable checks, no
 ## Visual contract
 
 `visual_check.py` checks one rendered output directory against the claims its report makes: the PDF page images must exist and match the page count, a converted DOCX must ship the converted PDF and one page image per rendered page, a DOCX that was not converted must stay unverified and list no converted file, and `delivery_ready` must stay false. The remote pipeline runs it after rendering the shipped synthetic example, so a green run means the pages really exist rather than that a report says so. `test_visual_check.py` covers one accepted case and one rejected case for each rule.
+
+## Web workspace
+
+The page and the loopback bridge are TypeScript, so their checks live with them rather than under `tests/`. They run in the `Windows, web workspace` CI job and take no Python dependencies.
+
+- `npm test --prefix apps/bridge` builds the bridge and runs nine suites against the real HTTP and WebSocket surface and temporary workspaces: event cursors and resync, approvals, export delivery gating, canonical hashes, path containment, refinement persistence, resume projection, runtime sessions and the task store.
+- `npm run build` typechecks the contracts, the bridge and the page, then bundles the page into one `apps/web/dist/index.html`.
+- `apps/web/smoke.py` is an optional browser check of that built page in `?demo` mode. It walks home, editor, review, preview, library, job and draft at five viewports, asserts no horizontal overflow and that the version switch and search dialog respond, and writes screenshots for a person to look at. It needs `requirements-dev.txt` plus `.\.venv\Scripts\playwright.exe install chromium`; the product itself never needs Playwright.
+
+None of these can prove what the real Codex runtime decides. They check the contract around it: that a page action becomes the expected request, that a refused action carries a stable code, and that a download is gated on a recorded acceptance.
