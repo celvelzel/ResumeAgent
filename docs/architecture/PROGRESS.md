@@ -339,3 +339,16 @@ $governancePython = 'C:/Develop/canvas/ResumeAgent/.venv/Scripts/python.exe'
 | 测试 | Bridge 套件 9 个文件（events、approvals、artifacts、canonical、paths、refinements、resume、session、store）共 64 项，跑真实 HTTP/WS 与临时工作区；`apps/web/smoke.py` 是 Playwright 冒烟脚本，覆盖桌面与窄屏导航、键盘搜索和主要按钮 |
 | 页面图像 | 导出增加页面 PNG 栅格化，PDF 与 DOCX 都能在导出中心逐页查看后再验收 |
 | 未覆盖 | 真实 Codex 路由与独立 `resume_reviewer` 执行仍未在远端 CI 中复现；维护者本人的逐页视觉验收仍需人工完成 |
+
+## 2026-12-12 · G21 Web 工作台进入 CI 与页面文案（`17904ba`）
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 缺口 | Web 工作台只在维护者本机构建过：`npm ci`、`npm run build`、桥接套件都没有远端检查；界面是中文，桥接返回的错误与能力原因却是英文；`apps/web/smoke.py` 是一行不可读的脚本，没有说明与依赖记录 |
+| CI | `.github/workflows/ci.yml` 新增 `windows-node`（`Windows, web workspace`）：`actions/setup-node@v4` + Node 22 + 锁文件缓存，`npm ci` → `npm run build` → `npm test --prefix apps/bridge`。它尚未进入必过名单，`docs/architecture/CI.md` 记录了原因与改法 |
+| 真实缺陷 | 该 job 首次运行即暴露路径缺陷：GitHub runner 的临时目录是 8.3 短名（`C:\Users\RUNNER~1\...`），`realpathSync.native` 返回 `runneradmin`。`resolveExisting` 对已存在目标比较真实路径、对不存在目标退回普通 `resolve`，于是"不存在的文件"被判成越界 `forbidden_path` 而不是 `not_found`。修复为解析最近的已存在祖先再拼回未创建的部分，并补一条回归测试 |
+| 页面文案 | 桥接侧 10 个源文件的中文界面错误与能力原因统一为中文，`code` 值不变仍是合同；内部 `Error`、审查提示词与待审警告常量保持英文（后者被页面按文本匹配后剥离） |
+| 冒烟脚本 | `apps/web/smoke.py` 重写为带文档、`argparse`（`--dist`、`--output`、`--headed`）与五个视口（1440/768/650/390/320）的脚本；`requirements-dev.txt` 固定 `playwright==1.56.0` |
+| 文档 | `README.md` 增加"本机 Web 工作台"一节与验证表；`PRODUCT.md`、`WEB_DEVELOPMENT_PLAN.md`、`CI.md`、`tests/README.md` 更新为已实现状态 |
+| 本地验证 | 桥接 65 项通过（新增 1 项回归）；Python 142 项通过；`tests/validate.py` 通过；`build:web` 335.28 kB（gzip 103.48 kB）；冒烟脚本五个视口全部 OK |
+| 远端验证 | `17904ba` 上四个 job 全部成功：`Windows, web workspace`、`Windows, Python 3.11`、`Windows, Python 3.12`、`Windows, visual pipeline` |
